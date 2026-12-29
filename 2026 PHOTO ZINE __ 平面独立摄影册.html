@@ -1,0 +1,3759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2026 PHOTO ZINE</title>
+  <style>
+    :root {
+      --bg-gallery: #DFDDD7;
+      --paper-front: #F5F2EB;
+      --ink: #1C1917;
+      --ink-muted: rgba(28, 25, 23, 0.45);
+      --ink-hover: rgba(28, 25, 23, 0.90);
+      --line: rgba(28, 25, 23, 0.08);
+      --pink: #D893A2;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", "Inter", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--bg-gallery);
+      /* 极微弱的石亚麻画廊桌面颗粒感 */
+      background-image: radial-gradient(rgba(28, 25, 23, 0.032) 1px, transparent 0);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: var(--font-sans);
+    }
+
+    .app-body {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    .font-mono-ui {
+      font-family: var(--font-mono);
+    }
+
+    /* 发布展示模式下隐藏全部编辑控件，只留干净画廊与交互体验 */
+    .published-mode .edit-only {
+      display: none !important;
+    }
+
+    /* 顶部与底部极简画廊导航 */
+    .app-header {
+      width: 100%;
+      padding: 16px 32px 4px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      gap: 8px 14px;
+      position: relative;
+      z-index: 30;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 11px;
+    }
+
+    .export-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    .app-footer {
+      width: 100%;
+      padding: 4px 16px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 30;
+    }
+
+    .spread-counter {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      color: rgba(28, 25, 23, 0.42);
+      background: transparent;
+      border: none;
+      padding: 4px 8px;
+      cursor: pointer;
+      transition: color 0.18s ease;
+    }
+
+    .spread-counter:hover {
+      color: rgba(28, 25, 23, 0.85);
+    }
+
+    /* 四角极细线画廊文字导航：无按钮框、无阴影、悬停变深 */
+    .chrome-btn {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+      background: transparent;
+      border: none;
+      padding: 4px 1px;
+      cursor: pointer;
+      transition: color 0.18s ease, opacity 0.18s ease;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .chrome-btn:hover,
+    .chrome-btn.active {
+      color: var(--ink-hover);
+    }
+
+    .chrome-btn:disabled {
+      opacity: 0.28;
+      cursor: default;
+    }
+
+    .chrome-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background-color: var(--ink-hover);
+    }
+
+    .chrome-sep {
+      font-size: 11px;
+      color: rgba(28, 25, 23, 0.24);
+      pointer-events: none;
+    }
+
+    /* 纯二维连续跨页舞台：16:10 比例，零阴影、零书脊、零圆角 */
+    #stage {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      /* 四周留出舒适的画纸外侧抓取区，用于从边缘外面起手撕纸 */
+      padding: 22px 44px 16px 44px;
+      position: relative;
+      touch-action: none;
+      cursor: none;
+    }
+
+    @media (max-width: 640px) {
+      .app-header {
+        padding: 12px 18px 4px;
+      }
+      .nav-right {
+        gap: 6px 8px;
+      }
+      .chrome-btn {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+      }
+      #stage {
+        padding: 22px 28px 16px 28px;
+      }
+    }
+
+    #spread-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1280px;
+      max-height: 800px;
+      aspect-ratio: 16 / 10;
+      background-color: var(--paper-front);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      touch-action: none;
+      cursor: none;
+    }
+
+    @media (max-aspect-ratio: 16/10) {
+      #spread-frame {
+        width: 100%;
+        height: auto;
+      }
+    }
+    @media (min-aspect-ratio: 16/10) {
+      #spread-frame {
+        height: 100%;
+        width: auto;
+      }
+    }
+
+    #display-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 自定义极简光标：撕纸边缘/裂痕=极细十字准星，纸内=灰调玫瑰粉小圆点 */
+    #custom-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.12s ease;
+    }
+    #custom-cursor.visible {
+      opacity: 1;
+    }
+
+    .cursor-marker {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: rgba(216, 147, 162, 0.78);
+      border: 1px solid rgba(199, 126, 143, 0.65);
+    }
+
+    .cursor-tear {
+      width: 15px;
+      height: 15px;
+      position: relative;
+    }
+    .cursor-tear::before,
+    .cursor-tear::after {
+      content: '';
+      position: absolute;
+      background-color: rgba(28, 25, 23, 0.78);
+    }
+    .cursor-tear::before {
+      left: 7px;
+      top: 0;
+      width: 1px;
+      height: 15px;
+    }
+    .cursor-tear::after {
+      top: 7px;
+      left: 0;
+      width: 15px;
+      height: 1px;
+    }
+
+    /* 全局拖拽导入遮罩 */
+    #drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(245, 242, 235, 0.92);
+      border: 1px dashed rgba(28, 25, 23, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    #drop-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drop-label {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--ink);
+    }
+
+    /* 极简平面提示 */
+    #toast {
+      position: fixed;
+      top: 44px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      padding: 4px 12px;
+      background-color: var(--paper-front);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.18s ease;
+    }
+    #toast.show {
+      opacity: 1;
+    }
+
+    /* 极简平面导出菜单（零阴影） */
+    #export-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      z-index: 55;
+      min-width: 132px;
+      background-color: var(--paper-front);
+      border: 1px solid rgba(28, 25, 23, 0.14);
+      padding: 4px 0;
+      display: none;
+      flex-direction: column;
+    }
+    #export-menu.open {
+      display: flex;
+    }
+    .export-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 14px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.14s ease, background-color 0.14s ease;
+    }
+    .export-item:hover {
+      color: var(--ink-hover);
+      background-color: rgba(28, 25, 23, 0.045);
+    }
+    .export-divider {
+      height: 1px;
+      margin: 4px 10px;
+      background-color: rgba(28, 25, 23, 0.08);
+    }
+
+    /* 极简缩略索引页（Contact Sheet，纯平面无阴影） */
+    #contact-sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background-color: rgba(245, 242, 235, 0.97);
+      display: none;
+      flex-direction: column;
+      cursor: default;
+    }
+    #contact-sheet.open {
+      display: flex;
+    }
+    .sheet-header {
+      width: 100%;
+      padding: 20px 32px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(28, 25, 23, 0.08);
+      flex-shrink: 0;
+    }
+    .sheet-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sheet-title {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: rgba(28, 25, 23, 0.86);
+    }
+    .sheet-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: rgba(28, 25, 23, 0.42);
+    }
+    .sheet-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .sheet-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 24px 32px 32px;
+    }
+    @media (max-width: 640px) {
+      .sheet-header {
+        padding: 16px 18px 14px;
+      }
+      .sheet-body {
+        padding: 20px 18px 28px;
+      }
+    }
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      max-width: 1152px;
+      margin: 0 auto;
+    }
+    @media (min-width: 640px) {
+      .sheet-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+      }
+    }
+    @media (min-width: 1024px) {
+      .sheet-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 28px;
+      }
+    }
+    .sheet-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .sheet-card.dragging {
+      opacity: 0.35;
+    }
+    .sheet-card.drag-over .sheet-thumb-wrap {
+      border-color: var(--pink);
+      border-width: 1px;
+    }
+    .sheet-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border: 1px solid rgba(28, 25, 23, 0.1);
+      background-color: var(--paper-front);
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+    .sheet-card.current .sheet-thumb-wrap {
+      border-color: rgba(28, 25, 23, 0.65);
+    }
+    .sheet-card:hover .sheet-thumb-wrap {
+      border-color: rgba(28, 25, 23, 0.42);
+    }
+    .sheet-thumb {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .sheet-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 20px;
+    }
+    .sheet-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: rgba(28, 25, 23, 0.42);
+    }
+    .sheet-reorder-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+    .sheet-card:hover .sheet-reorder-group,
+    .sheet-reorder-group:focus-within {
+      opacity: 1;
+    }
+    @media (hover: none) {
+      .sheet-reorder-group {
+        opacity: 0.9;
+      }
+    }
+    .sheet-move-btn {
+      width: 22px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid rgba(28, 25, 23, 0.14);
+      color: rgba(28, 25, 23, 0.65);
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+    }
+    .sheet-move-btn:hover:not(:disabled) {
+      color: var(--ink-hover);
+      border-color: rgba(28, 25, 23, 0.42);
+    }
+    .sheet-move-btn:disabled {
+      opacity: 0.22;
+      cursor: default;
+    }
+    .sheet-del {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(245, 242, 235, 0.9);
+      border: 1px solid rgba(28, 25, 23, 0.14);
+      color: rgba(28, 25, 23, 0.65);
+      font-size: 13px;
+      line-height: 1;
+      opacity: 0;
+      cursor: pointer;
+      transition: opacity 0.14s ease, color 0.14s ease;
+    }
+    .sheet-card:hover .sheet-del,
+    .sheet-del:focus {
+      opacity: 1;
+    }
+    @media (hover: none) {
+      .sheet-del {
+        opacity: 0.85;
+      }
+    }
+    .sheet-del:hover {
+      color: var(--ink-hover);
+      border-color: rgba(28, 25, 23, 0.4);
+    }
+    .sheet-hint {
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: rgba(28, 25, 23, 0.34);
+      margin: 28px 0 0;
+    }
+  </style>
+</head>
+<body class="app-body">
+
+  <!-- 全局拖拽上传覆盖层 -->
+  <div id="drop-overlay">
+    <p id="drop-label" class="drop-label">松开以放入「胶片」</p>
+  </div>
+
+  <!-- 轻提示 -->
+  <div id="toast"></div>
+
+  <!-- 自定义极简光标 -->
+  <div id="custom-cursor">
+    <div id="cursor-inner" class="cursor-marker"></div>
+  </div>
+
+  <!-- 顶部四角极简细线导航（画布外，无模式切换按钮） -->
+  <header class="app-header">
+    <div class="nav-left">
+      <button id="vol-film" class="chrome-btn active" onclick="switchBook('film')">胶片</button>
+      <span class="chrome-sep">/</span>
+      <button id="vol-digital" class="chrome-btn" onclick="switchBook('digital')">数码</button>
+    </div>
+
+    <div class="nav-right">
+      <button class="chrome-btn" onclick="openContactSheet()">索引</button>
+      <span class="chrome-sep edit-only">·</span>
+      <label class="chrome-btn edit-only">
+        放入照片
+        <input id="file-input" type="file" accept="image/*" multiple class="hidden-input" onchange="handleFileInput(event)" />
+      </label>
+      <span class="chrome-sep edit-only">·</span>
+      <button class="chrome-btn edit-only" onclick="cycleCurrentSpreadLayout()">构图</button>
+      <span class="chrome-sep">·</span>
+      <button id="btn-undo" class="chrome-btn" onclick="undoLastAction()" disabled>撤销</button>
+      <span class="chrome-sep edit-only">·</span>
+      <button id="btn-redo" class="chrome-btn edit-only" onclick="redoLastAction()" disabled>重做</button>
+      <span class="chrome-sep">·</span>
+      <button class="chrome-btn" onclick="resetCurrentSpread()">复原</button>
+      <span class="chrome-sep">·</span>
+      <div class="export-wrap">
+        <button id="btn-export" class="chrome-btn" onclick="toggleExportMenu(event)">导出</button>
+        <div id="export-menu">
+          <button class="export-item" onclick="exportSpreadPNG()">当前页 PNG</button>
+          <button class="export-item" onclick="exportBookPDF()">整本 PDF</button>
+          <div class="export-divider edit-only"></div>
+          <button class="export-item edit-only" onclick="exportPublishedHTML()">发布网页 HTML</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 纯二维连续跨页画布（页内严格零文字） -->
+  <main id="stage">
+    <div id="spread-frame">
+      <canvas id="display-canvas"></canvas>
+    </div>
+  </main>
+
+  <!-- 底部居中静谧页码（点击也可打开索引） -->
+  <footer class="app-footer">
+    <button id="spread-counter" onclick="openContactSheet()" class="spread-counter">01 / 06</button>
+  </footer>
+
+  <!-- 极简缩略索引页（拖拽/按钮调序 / 单击跳转 / 删除单张） -->
+  <section id="contact-sheet" aria-label="索引页">
+    <div class="sheet-header">
+      <div class="sheet-title-group">
+        <span id="sheet-title" class="sheet-title">胶片</span>
+        <span id="sheet-count" class="sheet-count">06</span>
+      </div>
+      <div class="sheet-actions">
+        <button id="btn-clear-book" class="chrome-btn edit-only" onclick="handleClearBookClick()">清空重置</button>
+        <span class="chrome-sep edit-only">·</span>
+        <button class="chrome-btn" onclick="closeContactSheet()">关闭</button>
+      </div>
+    </div>
+    <div class="sheet-body">
+      <div id="sheet-grid" class="sheet-grid"></div>
+      <p id="sheet-hint" class="sheet-hint">拖拽或点按箭头调整顺序 · 单击跳转</p>
+    </div>
+  </section>
+
+  <script>
+    /* ==========================================================================
+       1. 核心常量、16:10 高清画布与全分辨率 BFS 拓扑缓冲
+       ========================================================================== */
+    const W = 1280;
+    const H = 800;
+    const PIXELS = W * H;
+
+    const PAPER_FRONT = '#F5F2EB';
+    const PULP_COLOR = '#F9F7F2';
+    const PULP_EDGE_SUBTLE = '#ECE8DF';
+    const PULP_RIM_HAIRLINE = 'rgba(28, 25, 23, 0.14)';
+    // 《黑球》(La Bola Negra) 灰调干枯玫瑰粉 / 哑光肉粉色系
+    const BRISTLE_PALETTE = ['#D893A2', '#CF8797', '#E0A3B0', '#C77E8F', '#DC99A8'];
+    // 外边缘完全从画纸外面起手触发撕纸；页内贴边为纯涂鸦，仅在已有破口曲线/裂痕极窄范围内允许续撕
+    const SLIT_GRAB_RADIUS = 7;
+    const MAX_UNDO_STEPS = 40;
+    const MAX_IMPORT_SIDE = 2200;
+
+    // 检测是否以“已发布网页”形态打开（访客进入纯净展示模式；追加 ?edit=1 可重新开启编辑）
+    const PUBLISHED_DATA = window.__ZINE_PUBLISHED_DATA__ || null;
+    const FORCE_EDIT_MODE = new URLSearchParams(window.location.search).get('edit') === '1';
+    const IS_PUBLISHED_VIEW = Boolean(PUBLISHED_DATA) && !FORCE_EDIT_MODE;
+    if (IS_PUBLISHED_VIEW) {
+      document.body.classList.add('published-mode');
+    }
+
+    const state = {
+      activeBook: 'film',
+      needsRender: true,
+      books: {
+        film: { isDemo: true, photos: [], spreads: [], currentIndex: 0, undoStack: [], redoStack: [] },
+        digital: { isDemo: true, photos: [], spreads: [], currentIndex: 0, undoStack: [], redoStack: [] }
+      }
+    };
+
+    const stage = document.getElementById('stage');
+    const spreadFrame = document.getElementById('spread-frame');
+    const displayCanvas = document.getElementById('display-canvas');
+    const displayCtx = displayCanvas.getContext('2d');
+    const customCursor = document.getElementById('custom-cursor');
+    const cursorInner = document.getElementById('cursor-inner');
+    const btnUndo = document.getElementById('btn-undo');
+    const btnRedo = document.getElementById('btn-redo');
+    const exportMenu = document.getElementById('export-menu');
+    const contactSheet = document.getElementById('contact-sheet');
+
+    displayCanvas.width = W;
+    displayCanvas.height = H;
+
+    // 复用离屏合成缓冲
+    const layerCompCanvas = document.createElement('canvas');
+    layerCompCanvas.width = W;
+    layerCompCanvas.height = H;
+    const layerCompCtx = layerCompCanvas.getContext('2d');
+
+    const tempMaskCanvas = document.createElement('canvas');
+    tempMaskCanvas.width = W;
+    tempMaskCanvas.height = H;
+    const tempMaskCtx = tempMaskCanvas.getContext('2d');
+
+    // 复用 1280x800 全分辨率 BFS 缓冲（零缩放发虚，撕断瞬间保持高清利落边缘）
+    const hiMaskCanvas = document.createElement('canvas');
+    hiMaskCanvas.width = W;
+    hiMaskCanvas.height = H;
+    const hiMaskCtx = hiMaskCanvas.getContext('2d', { willReadFrequently: true });
+    const hiWork = new Uint8Array(PIXELS);
+    const hiLabels = new Int32Array(PIXELS);
+    const hiQueue = new Int32Array(PIXELS);
+    const hiScrapMaskImg = hiMaskCtx.createImageData(W, H);
+    const hiScrapMaskCanvas = document.createElement('canvas');
+    hiScrapMaskCanvas.width = W;
+    hiScrapMaskCanvas.height = H;
+    const hiScrapMaskCtx = hiScrapMaskCanvas.getContext('2d');
+
+    let idCounter = 1;
+    function genId(prefix) {
+      return `${prefix}_${Date.now().toString(36)}_${(idCounter++).toString(36)}`;
+    }
+
+    /* ==========================================================================
+       2. 独立艺术摄影书级程序化占位图（克制黑白与低饱和胶片调、明暗光影、细微暗角）
+       ========================================================================== */
+    function renderProceduralPhoto(spec) {
+      const c = document.createElement('canvas');
+      c.width = spec.w;
+      c.height = spec.h;
+      const ctx = c.getContext('2d');
+      const { w, h, scene, palette } = spec;
+
+      const bg = ctx.createLinearGradient(0, 0, w * 0.22, h);
+      palette.forEach((col, i) => bg.addColorStop(i / (palette.length - 1), col));
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      if (scene === 'chiaroscuro-window') {
+        // 墙面斜射窗影（欧陆独立摄影书静谧感）
+        ctx.fillStyle = 'rgba(18, 17, 16, 0.42)';
+        ctx.fillRect(0, 0, w, h);
+
+        const beam = ctx.createLinearGradient(w * 0.14, h * 0.14, w * 0.78, h * 0.86);
+        beam.addColorStop(0, 'rgba(246, 241, 232, 0.78)');
+        beam.addColorStop(0.7, 'rgba(228, 222, 212, 0.56)');
+        beam.addColorStop(1, 'rgba(180, 174, 166, 0.18)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.20, h * 0.10);
+        ctx.lineTo(w * 0.82, h * 0.24);
+        ctx.lineTo(w * 0.68, h * 0.88);
+        ctx.lineTo(w * 0.08, h * 0.70);
+        ctx.closePath();
+        ctx.fill();
+
+        // 窗框硬投影
+        ctx.strokeStyle = 'rgba(26, 24, 22, 0.62)';
+        ctx.lineWidth = w * 0.022;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.50, h * 0.15);
+        ctx.lineTo(w * 0.37, h * 0.84);
+        ctx.moveTo(w * 0.12, h * 0.42);
+        ctx.lineTo(w * 0.76, h * 0.56);
+        ctx.stroke();
+      } else if (scene === 'mist-horizon') {
+        // 雾海与低悬微光（杉本博司式极简海景）
+        const mist = ctx.createRadialGradient(w * 0.56, h * 0.42, 4, w * 0.56, h * 0.42, w * 0.42);
+        mist.addColorStop(0, 'rgba(248, 245, 238, 0.46)');
+        mist.addColorStop(1, 'rgba(248, 245, 238, 0)');
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, 0, w, h * 0.62);
+
+        const sea = ctx.createLinearGradient(0, h * 0.56, 0, h);
+        sea.addColorStop(0, 'rgba(32, 36, 38, 0.78)');
+        sea.addColorStop(0.25, 'rgba(26, 30, 32, 0.86)');
+        sea.addColorStop(1, 'rgba(14, 16, 18, 0.96)');
+        ctx.fillStyle = sea;
+        ctx.fillRect(0, h * 0.56, w, h * 0.44);
+
+        // 极细海面反光纹理
+        ctx.fillStyle = 'rgba(242, 238, 230, 0.12)';
+        for (let i = 0; i < 28; i++) {
+          const ry = h * 0.575 + i * (h * 0.015);
+          const rw = (1 - i / 32) * w * 0.24;
+          ctx.fillRect(w * 0.56 - rw * 0.5 + (Math.random() - 0.5) * 32, ry, rw, 1);
+        }
+      } else if (scene === 'brutalist-corner') {
+        // 粗野主义混凝土建筑切角与电线
+        ctx.fillStyle = 'rgba(244, 242, 237, 0.34)';
+        ctx.fillRect(w * 0.08, h * 0.08, w * 0.48, h * 0.92);
+
+        ctx.fillStyle = 'rgba(16, 17, 18, 0.68)';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.56, h * 0.08);
+        ctx.lineTo(w, h * 0.30);
+        ctx.lineTo(w, h);
+        ctx.lineTo(w * 0.56, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // 建筑立面细微网格缝
+        ctx.strokeStyle = 'rgba(28, 26, 24, 0.14)';
+        ctx.lineWidth = 1;
+        for (let y = h * 0.22; y < h; y += h * 0.18) {
+          ctx.beginPath();
+          ctx.moveTo(w * 0.08, y);
+          ctx.lineTo(w * 0.56, y);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = 'rgba(18, 18, 18, 0.52)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.18);
+        ctx.quadraticCurveTo(w * 0.48, h * 0.28, w, h * 0.14);
+        ctx.stroke();
+      } else if (scene === 'night-grain') {
+        // 深夜暗房散景与微弱钠灯光
+        ctx.fillStyle = 'rgba(11, 12, 14, 0.80)';
+        ctx.fillRect(0, 0, w, h);
+
+        const lights = [
+          { x: 0.28, y: 0.34, r: 0.12, c: 'rgba(242, 224, 196, 0.34)' },
+          { x: 0.37, y: 0.43, r: 0.055, c: 'rgba(248, 218, 180, 0.44)' },
+          { x: 0.70, y: 0.30, r: 0.15, c: 'rgba(196, 206, 216, 0.22)' },
+          { x: 0.74, y: 0.58, r: 0.075, c: 'rgba(235, 198, 174, 0.28)' },
+          { x: 0.49, y: 0.66, r: 0.045, c: 'rgba(245, 238, 224, 0.38)' }
+        ];
+        lights.forEach(l => {
+          const g = ctx.createRadialGradient(w * l.x, h * l.y, 2, w * l.x, h * l.y, w * l.r);
+          g.addColorStop(0, l.c);
+          g.addColorStop(0.6, l.c.replace(/[\d.]+\)$/, '0.10)'));
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(w * l.x, h * l.y, w * l.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (scene === 'mountain-veil') {
+        // 远山剪影与薄雾层叠
+        ctx.fillStyle = 'rgba(34, 37, 36, 0.36)';
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.70);
+        ctx.lineTo(w * 0.24, h * 0.46);
+        ctx.lineTo(w * 0.52, h * 0.60);
+        ctx.lineTo(w * 0.80, h * 0.40);
+        ctx.lineTo(w, h * 0.54);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(18, 20, 20, 0.78)';
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.80);
+        ctx.lineTo(w * 0.36, h * 0.62);
+        ctx.lineTo(w * 0.68, h * 0.74);
+        ctx.lineTo(w, h * 0.58);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // 静物暗调球体与微弱侧光
+        ctx.fillStyle = 'rgba(20, 19, 18, 0.76)';
+        ctx.beginPath();
+        ctx.arc(w * 0.52, h * 0.55, Math.min(w, h) * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        const rim = ctx.createRadialGradient(
+          w * 0.44, h * 0.47, Math.min(w, h) * 0.02,
+          w * 0.52, h * 0.55, Math.min(w, h) * 0.26
+        );
+        rim.addColorStop(0, 'rgba(244, 240, 232, 0.34)');
+        rim.addColorStop(0.55, 'rgba(120, 116, 110, 0.08)');
+        rim.addColorStop(1, 'rgba(10, 10, 10, 0)');
+        ctx.fillStyle = rim;
+        ctx.beginPath();
+        ctx.arc(w * 0.52, h * 0.55, Math.min(w, h) * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 细微暗角（模拟中画幅胶片镜头衰减）
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.76);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(12, 11, 10, 0.26)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+
+      // 真实银盐/胶片颗粒
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      const grainStrength = spec.grain || 14;
+      for (let i = 0; i < data.length; i += 4) {
+        const g = (Math.random() - 0.5) * grainStrength;
+        data[i] = Math.max(0, Math.min(255, data[i] + g));
+        data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + g));
+        data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + g));
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      return { img: c, width: w, height: h };
+    }
+
+    const DEMO_SPECS = {
+      film: [
+        { w: 720, h: 920, scene: 'chiaroscuro-window', palette: ['#CFC9BE', '#9B9488', '#443F38'], grain: 20 },
+        { w: 960, h: 640, scene: 'mist-horizon', palette: ['#D4CFC5', '#A5A8A3', '#565E60'], grain: 18 },
+        { w: 760, h: 920, scene: 'brutalist-corner', palette: ['#D6D3CC', '#96928B', '#3E3C39'], grain: 18 },
+        { w: 800, h: 800, scene: 'still-sphere', palette: ['#C9C4BC', '#8E887F', '#393631'], grain: 20 },
+        { w: 960, h: 640, scene: 'night-grain', palette: ['#16181D', '#252830', '#0D0E12'], grain: 22 },
+        { w: 960, h: 640, scene: 'mountain-veil', palette: ['#D2D5D1', '#9CA39E', '#4A514D'], grain: 17 }
+      ],
+      digital: [
+        { w: 720, h: 920, scene: 'brutalist-corner', palette: ['#D5D9DC', '#8C949B', '#272D33'], grain: 10 },
+        { w: 960, h: 640, scene: 'night-grain', palette: ['#121419', '#1F232C', '#090A0D'], grain: 12 },
+        { w: 760, h: 920, scene: 'chiaroscuro-window', palette: ['#DCDCD9', '#9A9B97', '#2B2D2B'], grain: 10 },
+        { w: 800, h: 800, scene: 'still-sphere', palette: ['#DFDFDC', '#A0A09C', '#1F1F1D'], grain: 9 },
+        { w: 960, h: 640, scene: 'mist-horizon', palette: ['#CFD4D8', '#838C94', '#242A30'], grain: 11 },
+        { w: 960, h: 640, scene: 'mountain-veil', palette: ['#D1D7DB', '#87929A', '#293238'], grain: 10 }
+      ]
+    };
+
+    /* ==========================================================================
+       3. 按横/竖/方比例自动匹配且相邻页错位的克制留白排版 + 固定顺序多层堆叠
+       ========================================================================== */
+    const LAYOUT_TEMPLATES = {
+      portrait: [
+        { id: 'p-left',       boxes: [{ x: 0.08, y: 0.11, w: 0.36, h: 0.78, ax: 0.5, ay: 0.45 }] },
+        { id: 'p-right',      boxes: [{ x: 0.56, y: 0.10, w: 0.36, h: 0.78, ax: 0.5, ay: 0.48 }] },
+        { id: 'p-center-l',   boxes: [{ x: 0.24, y: 0.14, w: 0.34, h: 0.72, ax: 0.5, ay: 0.55 }] },
+        { id: 'p-center-r',   boxes: [{ x: 0.43, y: 0.09, w: 0.34, h: 0.72, ax: 0.5, ay: 0.42 }] },
+        { id: 'p-low-left',   boxes: [{ x: 0.11, y: 0.22, w: 0.32, h: 0.68, ax: 0.5, ay: 0.75 }] },
+        { id: 'p-top-right',  boxes: [{ x: 0.60, y: 0.08, w: 0.31, h: 0.66, ax: 0.5, ay: 0.22 }] }
+      ],
+      landscape: [
+        { id: 'l-top-mid',    boxes: [{ x: 0.18, y: 0.10, w: 0.64, h: 0.50, ax: 0.5, ay: 0.35 }] },
+        { id: 'l-bot-right',  boxes: [{ x: 0.36, y: 0.40, w: 0.56, h: 0.48, ax: 0.5, ay: 0.72 }] },
+        { id: 'l-top-left',   boxes: [{ x: 0.08, y: 0.12, w: 0.54, h: 0.46, ax: 0.5, ay: 0.28 }] },
+        { id: 'l-bot-left',   boxes: [{ x: 0.08, y: 0.44, w: 0.52, h: 0.45, ax: 0.5, ay: 0.78 }] },
+        { id: 'l-mid-right',  boxes: [{ x: 0.38, y: 0.22, w: 0.54, h: 0.52, ax: 0.5, ay: 0.50 }] },
+        { id: 'l-low-mid',    boxes: [{ x: 0.20, y: 0.38, w: 0.60, h: 0.50, ax: 0.5, ay: 0.65 }] }
+      ],
+      square: [
+        { id: 's-left',       boxes: [{ x: 0.09, y: 0.18, w: 0.40, h: 0.64, ax: 0.5, ay: 0.50 }] },
+        { id: 's-right-low',  boxes: [{ x: 0.52, y: 0.26, w: 0.39, h: 0.62, ax: 0.5, ay: 0.65 }] },
+        { id: 's-top-center', boxes: [{ x: 0.30, y: 0.10, w: 0.40, h: 0.64, ax: 0.5, ay: 0.32 }] },
+        { id: 's-right-top',  boxes: [{ x: 0.50, y: 0.10, w: 0.39, h: 0.62, ax: 0.5, ay: 0.30 }] },
+        { id: 's-left-low',   boxes: [{ x: 0.10, y: 0.28, w: 0.39, h: 0.62, ax: 0.5, ay: 0.72 }] }
+      ]
+    };
+
+    const ALL_TEMPLATES_MAP = {};
+    Object.values(LAYOUT_TEMPLATES).forEach(list => {
+      list.forEach(t => { ALL_TEMPLATES_MAP[t.id] = t; });
+    });
+
+    function getOrientationKey(photo) {
+      const r = (photo.width || 1) / (photo.height || 1);
+      if (r < 0.86) return 'portrait';
+      if (r > 1.18) return 'landscape';
+      return 'square';
+    }
+
+    function boxOverlapArea(a, b) {
+      const ix = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+      const iy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+      return ix * iy;
+    }
+
+    function pickOffsetTemplate(photo, prevTemplate, seedIndex) {
+      const orient = getOrientationKey(photo);
+      const pool = LAYOUT_TEMPLATES[orient] || LAYOUT_TEMPLATES.landscape;
+      if (!prevTemplate) return pool[seedIndex % pool.length];
+
+      const prevBox = prevTemplate.boxes[0];
+      let best = pool[seedIndex % pool.length];
+      let bestScore = Infinity;
+
+      for (let i = 0; i < pool.length; i++) {
+        const cand = pool[(seedIndex + i) % pool.length];
+        const overlap = boxOverlapArea(cand.boxes[0], prevBox);
+        const samePenalty = cand.id === prevTemplate.id ? 0.5 : 0;
+        const score = overlap + samePenalty + i * 0.001;
+        if (score < bestScore) {
+          bestScore = score;
+          best = cand;
+        }
+      }
+      return best;
+    }
+
+    function drawContain(ctx, img, boxX, boxY, boxW, boxH, alignX = 0.5, alignY = 0.5) {
+      const iw = img.naturalWidth || img.width || 1;
+      const ih = img.naturalHeight || img.height || 1;
+      const scale = Math.min(boxW / iw, boxH / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = boxX + (boxW - dw) * alignX;
+      const dy = boxY + (boxH - dh) * alignY;
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    function renderEditorialSpread(canvas, template, photos) {
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = PAPER_FRONT;
+      ctx.fillRect(0, 0, W, H);
+      if (!template || !template.boxes || !photos || !photos.length) return;
+      for (let i = 0; i < template.boxes.length; i++) {
+        const box = template.boxes[i];
+        const photo = photos[i % photos.length];
+        if (!photo || !photo.img) continue;
+        drawContain(
+          ctx,
+          photo.img,
+          box.x * W,
+          box.y * H,
+          box.w * W,
+          box.h * H,
+          box.ax !== undefined ? box.ax : 0.5,
+          box.ay !== undefined ? box.ay : 0.5
+        );
+      }
+    }
+
+    // 围绕已撕除边缘生成双层哑光白纸浆纤维毛边（纯 2D，含极克制的白底纤维轮廓线，无立体阴影）
+    function rebuildPulpFromMask(spread) {
+      const pctx = spread.pulpCanvas.getContext('2d');
+      pctx.clearRect(0, 0, W, H);
+
+      const offsets = [
+        [-3.4, 0], [3.4, 0], [0, -3.4], [0, 3.4],
+        [-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4],
+        [-1.5, 2.0], [2.0, -1.5]
+      ];
+      pctx.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < offsets.length; i++) {
+        pctx.drawImage(spread.maskCanvas, offsets[i][0], offsets[i][1]);
+      }
+      pctx.globalCompositeOperation = 'source-in';
+      pctx.fillStyle = PULP_COLOR;
+      pctx.fillRect(0, 0, W, H);
+
+      // 使用独立离屏画布生成外扩 1px 的极细平面轮廓线，避免 source-atop 把整层白纸浆染灰及自绘未定义行为
+      tempMaskCtx.globalCompositeOperation = 'source-over';
+      tempMaskCtx.clearRect(0, 0, W, H);
+      const rimOffsets = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (let i = 0; i < rimOffsets.length; i++) {
+        tempMaskCtx.drawImage(spread.pulpCanvas, rimOffsets[i][0], rimOffsets[i][1]);
+      }
+      tempMaskCtx.globalCompositeOperation = 'source-in';
+      tempMaskCtx.fillStyle = PULP_RIM_HAIRLINE;
+      tempMaskCtx.fillRect(0, 0, W, H);
+      tempMaskCtx.globalCompositeOperation = 'source-over';
+
+      pctx.globalCompositeOperation = 'destination-over';
+      pctx.drawImage(tempMaskCanvas, 0, 0);
+      pctx.globalCompositeOperation = 'source-over';
+    }
+
+    function refreshMaskCache(spread) {
+      const mctx = spread.maskCanvas.getContext('2d', { willReadFrequently: true });
+      spread.maskData = mctx.getImageData(0, 0, W, H).data;
+    }
+
+    function createSpread(template, photos, existingId = null) {
+      const baseCanvas = document.createElement('canvas');
+      baseCanvas.width = W;
+      baseCanvas.height = H;
+      renderEditorialSpread(baseCanvas, template, photos);
+
+      const markerCanvas = document.createElement('canvas');
+      markerCanvas.width = W;
+      markerCanvas.height = H;
+
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = W;
+      maskCanvas.height = H;
+      const mctx = maskCanvas.getContext('2d');
+      mctx.fillStyle = '#FFFFFF';
+      mctx.fillRect(0, 0, W, H);
+
+      const pulpCanvas = document.createElement('canvas');
+      pulpCanvas.width = W;
+      pulpCanvas.height = H;
+
+      const spread = {
+        id: existingId || genId('sp'),
+        photoId: photos[0].id,
+        templateId: template.id,
+        template,
+        baseCanvas,
+        markerCanvas,
+        maskCanvas,
+        maskData: null,
+        pulpCanvas,
+        slits: [],
+        hasTear: false,
+        hasMarker: false
+      };
+      refreshMaskCache(spread);
+      return spread;
+    }
+
+    function buildSpreadsForBook(bookKey) {
+      const book = state.books[bookKey];
+      const photos = book.photos;
+      if (!photos || !photos.length) {
+        book.spreads = [];
+        return;
+      }
+
+      const spreads = [];
+      let prevTemplate = null;
+      for (let i = 0; i < photos.length; i++) {
+        const template = pickOffsetTemplate(photos[i], prevTemplate, i);
+        spreads.push(createSpread(template, [photos[i]]));
+        prevTemplate = template;
+      }
+
+      book.spreads = spreads;
+      book.currentIndex = 0;
+      book.undoStack = [];
+      book.redoStack = [];
+    }
+
+    function appendPhotosAsSpreads(bookKey, newPhotos) {
+      const book = state.books[bookKey];
+      let prevTemplate = book.spreads.length ? book.spreads[book.spreads.length - 1].template : null;
+      const startIndex = book.spreads.length;
+
+      for (let i = 0; i < newPhotos.length; i++) {
+        const photo = newPhotos[i];
+        book.photos.push(photo);
+        const template = pickOffsetTemplate(photo, prevTemplate, startIndex + i);
+        book.spreads.push(createSpread(template, [photo]));
+        prevTemplate = template;
+      }
+    }
+
+    // 固定顺序多层堆叠：i+3, i+2, i+1, i（自底向上渲染）
+    function getActiveLayerStack(overrideIndex = null) {
+      const book = state.books[state.activeBook];
+      const n = book.spreads.length;
+      if (!n) return [];
+      const cur = (overrideIndex !== null ? overrideIndex : book.currentIndex) % n;
+      const depth = Math.min(4, n);
+      const stack = [];
+      for (let offset = depth - 1; offset >= 0; offset--) {
+        stack.push(book.spreads[(cur + offset) % n]);
+      }
+      return stack;
+    }
+
+    /* ==========================================================================
+       4. 轻量级局部快照撤销 / 重做系统（Ctrl+Z / Ctrl+Shift+Z）
+       ========================================================================== */
+    function cloneCanvas(src) {
+      const c = document.createElement('canvas');
+      c.width = src.width;
+      c.height = src.height;
+      c.getContext('2d').drawImage(src, 0, 0);
+      return c;
+    }
+
+    function cloneSlits(slits) {
+      return slits.map(pts => pts.map(p => ({ x: p.x, y: p.y })));
+    }
+
+    function pushUndoEntry(patches) {
+      if (!patches || !patches.length) return;
+      const book = state.books[state.activeBook];
+      book.undoStack.push(patches);
+      if (book.undoStack.length > MAX_UNDO_STEPS) {
+        book.undoStack.shift();
+      }
+      book.redoStack = [];
+      updateChrome();
+    }
+
+    function applyPatch(patch, direction) {
+      const layer = patch.layer;
+      const isUndo = direction === 'undo';
+
+      if (patch.kind === 'marker') {
+        const imgData = isUndo ? patch.before : patch.after;
+        const kctx = layer.markerCanvas.getContext('2d');
+        kctx.putImageData(imgData, patch.x, patch.y);
+        layer.hasMarker = isUndo ? patch.beforeHasMarker : patch.afterHasMarker;
+      } else if (patch.kind === 'mask') {
+        const maskSnap = isUndo ? patch.beforeMask : patch.afterMask;
+        const hasTear = isUndo ? patch.beforeHasTear : patch.afterHasTear;
+        const slits = isUndo ? patch.beforeSlits : patch.afterSlits;
+
+        const mctx = layer.maskCanvas.getContext('2d');
+        mctx.globalCompositeOperation = 'source-over';
+        mctx.clearRect(0, 0, W, H);
+        if (maskSnap) {
+          mctx.drawImage(maskSnap, 0, 0);
+        } else {
+          mctx.fillStyle = '#FFFFFF';
+          mctx.fillRect(0, 0, W, H);
+        }
+
+        layer.hasTear = hasTear;
+        layer.slits = cloneSlits(slits);
+        refreshMaskCache(layer);
+        if (layer.hasTear) {
+          rebuildPulpFromMask(layer);
+        } else {
+          layer.pulpCanvas.getContext('2d').clearRect(0, 0, W, H);
+        }
+      } else if (patch.kind === 'reset') {
+        applyPatch(patch.maskPatch, direction);
+        applyPatch(patch.markerPatch, direction);
+      } else if (patch.kind === 'layout') {
+        const tpl = isUndo ? patch.beforeTemplate : patch.afterTemplate;
+        layer.template = tpl;
+        layer.templateId = tpl.id;
+        renderEditorialSpread(layer.baseCanvas, tpl, [patch.photo]);
+      }
+    }
+
+    function undoLastAction() {
+      const book = state.books[state.activeBook];
+      if (!book.undoStack.length) return;
+      const entry = book.undoStack.pop();
+      for (let i = entry.length - 1; i >= 0; i--) {
+        applyPatch(entry[i], 'undo');
+      }
+      book.redoStack.push(entry);
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(state.activeBook);
+    }
+
+    function redoLastAction() {
+      const book = state.books[state.activeBook];
+      if (!book.redoStack.length) return;
+      const entry = book.redoStack.pop();
+      for (let i = 0; i < entry.length; i++) {
+        applyPatch(entry[i], 'redo');
+      }
+      book.undoStack.push(entry);
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(state.activeBook);
+    }
+
+    /* ==========================================================================
+       5. 几何边界与多层命中检测（外侧起手撕纸 / 页内涂鸦 / 极窄破口与裂痕续撕）
+       ========================================================================== */
+    function isOutsideFrame(pt) {
+      return pt.x < 0 || pt.x > W || pt.y < 0 || pt.y > H;
+    }
+
+    // Liang-Barsky 线段裁剪：精确计算从画纸外侧拖入或穿出时的边界交点
+    function clipSegmentToFrame(a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      let t0 = 0;
+      let t1 = 1;
+      const p = [-dx, dx, -dy, dy];
+      const q = [a.x, W - a.x, a.y, H - a.y];
+
+      for (let i = 0; i < 4; i++) {
+        if (Math.abs(p[i]) < 1e-8) {
+          if (q[i] < 0) return null;
+        } else {
+          const t = q[i] / p[i];
+          if (p[i] < 0) {
+            if (t > t1) return null;
+            if (t > t0) t0 = t;
+          } else {
+            if (t < t0) return null;
+            if (t < t1) t1 = t;
+          }
+        }
+      }
+
+      return {
+        enter: { x: a.x + t0 * dx, y: a.y + t0 * dy },
+        exit: { x: a.x + t1 * dx, y: a.y + t1 * dy }
+      };
+    }
+
+    function isIntactAt(layer, x, y) {
+      if (!layer || !layer.maskData) return false;
+      const ix = Math.max(0, Math.min(W - 1, Math.round(x)));
+      const iy = Math.max(0, Math.min(H - 1, Math.round(y)));
+      return layer.maskData[(iy * W + ix) * 4 + 3] > 128;
+    }
+
+    function getTopmostLayerAt(x, y) {
+      const stack = getActiveLayerStack();
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (isIntactAt(stack[i], x, y)) return stack[i];
+      }
+      return stack.length ? stack[0] : null;
+    }
+
+    function closestPointOnSegment(pt, a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq < 1e-6) return { x: a.x, y: a.y };
+      const t = Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / lenSq));
+      return { x: a.x + t * dx, y: a.y + t * dy };
+    }
+
+    function findNearestPixelByAlpha(layer, pt, radius, matchVoid) {
+      if (!layer || !layer.maskData || !layer.hasTear) return null;
+      const cx = Math.round(pt.x);
+      const cy = Math.round(pt.y);
+      const r = Math.ceil(radius);
+      const rSq = radius * radius;
+      const x0 = Math.max(0, cx - r);
+      const x1 = Math.min(W - 1, cx + r);
+      const y0 = Math.max(0, cy - r);
+      const y1 = Math.min(H - 1, cy + r);
+      const data = layer.maskData;
+
+      let bestDistSq = rSq + 0.001;
+      let bestX = -1;
+      let bestY = -1;
+
+      for (let y = y0; y <= y1; y++) {
+        const dy = y - pt.y;
+        const dySq = dy * dy;
+        const row = y * W;
+        for (let x = x0; x <= x1; x++) {
+          const isVoid = data[(row + x) * 4 + 3] <= 128;
+          if (isVoid !== matchVoid) continue;
+          const dx = x - pt.x;
+          const dSq = dx * dx + dySq;
+          if (dSq < bestDistSq) {
+            bestDistSq = dSq;
+            bestX = x;
+            bestY = y;
+          }
+        }
+      }
+
+      if (bestX === -1) return null;
+      return { x: bestX, y: bestY, dist: Math.sqrt(bestDistSq) };
+    }
+
+    function findNearestVoidPixel(layer, pt, radius) {
+      return findNearestPixelByAlpha(layer, pt, radius, true);
+    }
+
+    function findNearestIntactPixel(layer, pt, radius) {
+      return findNearestPixelByAlpha(layer, pt, radius, false);
+    }
+
+    function findNearestSlitPoint(layer, pt, radius) {
+      if (!layer || !layer.slits || !layer.slits.length) return null;
+      let bestDist = radius + 0.001;
+      let bestPt = null;
+
+      for (let s = 0; s < layer.slits.length; s++) {
+        const pts = layer.slits[s];
+        for (let i = 1; i < pts.length; i++) {
+          const proj = closestPointOnSegment(pt, pts[i - 1], pts[i]);
+          const dist = Math.hypot(proj.x - pt.x, proj.y - pt.y);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestPt = proj;
+          }
+        }
+      }
+
+      if (!bestPt) return null;
+      return { x: bestPt.x, y: bestPt.y, dist: bestDist };
+    }
+
+    // 页内续撕命中：绝不触发外圈画纸边界撕纸，仅在极窄范围（SLIT_GRAB_RADIUS）内命中已有破口或裂痕曲线
+    function findInteriorTearTargetAt(x, y) {
+      const stack = getActiveLayerStack();
+      if (!stack.length) return null;
+      const pt = { x, y };
+      const minLayerIdx = stack.length > 1 ? 1 : 0;
+
+      let bestCandidate = null;
+      function consider(layer, kind, snapPt, dist) {
+        if (!bestCandidate || dist < bestCandidate.dist) {
+          bestCandidate = { layer, kind, snapPt, dist };
+        }
+      }
+
+      for (let i = stack.length - 1; i >= minLayerIdx; i--) {
+        const layer = stack[i];
+        const intact = isIntactAt(layer, x, y);
+
+        if (intact) {
+          const slitHit = findNearestSlitPoint(layer, pt, SLIT_GRAB_RADIUS);
+          if (slitHit) {
+            consider(layer, 'slit', { x: slitHit.x, y: slitHit.y }, slitHit.dist);
+          }
+          if (layer.hasTear) {
+            const voidHit = findNearestVoidPixel(layer, pt, SLIT_GRAB_RADIUS);
+            if (voidHit) {
+              consider(layer, 'hole', { x: voidHit.x, y: voidHit.y }, voidHit.dist);
+            }
+          }
+          // 此层完整覆盖 (x, y)，不再向下穿透检测更底层的裂痕或破口
+          break;
+        } else if (layer.hasTear) {
+          // 位于上层破口边缘内侧紧贴处时记录候选，同时继续检查下方露出的纸页是否有更近的边缘/裂痕
+          const rimHit = findNearestIntactPixel(layer, pt, SLIT_GRAB_RADIUS);
+          if (rimHit) {
+            consider(layer, 'hole', { x: rimHit.x, y: rimHit.y }, rimHit.dist);
+          }
+        }
+      }
+
+      if (!bestCandidate) return null;
+      return { layer: bestCandidate.layer, kind: bestCandidate.kind, snapPt: bestCandidate.snapPt };
+    }
+
+    /* ==========================================================================
+       6. 真实 2D 撕纸几何与全分辨率连通性判定（含连带撕裂与细纸丝清理）
+       ========================================================================== */
+    function snapPointToBorderIfClose(pt, thresh) {
+      const distL = Math.max(0, pt.x);
+      const distR = Math.max(0, W - pt.x);
+      const distT = Math.max(0, pt.y);
+      const distB = Math.max(0, H - pt.y);
+      const minDist = Math.min(distL, distR, distT, distB);
+      if (minDist > thresh) return null;
+
+      const clampedX = Math.max(0, Math.min(W, pt.x));
+      const clampedY = Math.max(0, Math.min(H, pt.y));
+
+      if (minDist === distL) return { x: -2, y: clampedY, onBorder: true };
+      if (minDist === distR) return { x: W + 2, y: clampedY, onBorder: true };
+      if (minDist === distT) return { x: clampedX, y: -2, onBorder: true };
+      return { x: clampedX, y: H + 2, onBorder: true };
+    }
+
+    function findEndpointAnchor(layer, pt, borderThresh = 22, holeThresh = 20, slitThresh = 18) {
+      const border = snapPointToBorderIfClose(pt, borderThresh);
+      if (border) return border;
+      const hole = findNearestVoidPixel(layer, pt, holeThresh);
+      if (hole) return { x: hole.x, y: hole.y, onHole: true };
+      const slit = findNearestSlitPoint(layer, pt, slitThresh);
+      if (slit) return { x: slit.x, y: slit.y, onSlit: true };
+      return null;
+    }
+
+    function getBorderSide(anchor) {
+      if (!anchor || !anchor.onBorder) return null;
+      if (anchor.x < 0) return 'L';
+      if (anchor.x > W) return 'R';
+      if (anchor.y < 0) return 'T';
+      return 'B';
+    }
+
+    function strokePolyline(ctx, pts, width) {
+      if (!pts || pts.length < 2) return;
+      ctx.save();
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i].x, pts[i].y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function buildJaggedTearPath(rawPts, seed) {
+      if (!rawPts || rawPts.length < 2) return rawPts ? rawPts.slice() : [];
+
+      const dense = [{ x: rawPts[0].x, y: rawPts[0].y, d: 0 }];
+      let totalLen = 0;
+
+      for (let i = 1; i < rawPts.length; i++) {
+        const a = rawPts[i - 1];
+        const b = rawPts[i];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const segLen = Math.hypot(dx, dy);
+        if (segLen < 0.001) continue;
+        const steps = Math.max(1, Math.ceil(segLen / 6));
+        for (let s = 1; s <= steps; s++) {
+          const t = s / steps;
+          dense.push({
+            x: a.x + dx * t,
+            y: a.y + dy * t,
+            d: totalLen + segLen * t
+          });
+        }
+        totalLen += segLen;
+      }
+
+      if (dense.length < 2 || totalLen < 0.001) {
+        return rawPts.map(p => ({ x: p.x, y: p.y }));
+      }
+
+      const out = new Array(dense.length);
+      for (let i = 0; i < dense.length; i++) {
+        const p = dense[i];
+        if (i === 0 || i === dense.length - 1) {
+          // 精确锁住起止端点，避免续撕时在边界或破口处产生偏移缝隙
+          out[i] = { x: p.x, y: p.y };
+          continue;
+        }
+        const prev = dense[i - 1];
+        const next = dense[i + 1];
+        const tx = next.x - prev.x;
+        const ty = next.y - prev.y;
+        const tLen = Math.hypot(tx, ty) || 1;
+        const nx = -ty / tLen;
+        const ny = tx / tLen;
+
+        const endTaper = Math.min(1, p.d / 14, (totalLen - p.d) / 14);
+        const offset = (
+          fbm1D(p.d * 0.055, seed) * 3.8 +
+          fbm1D(p.d * 0.22, seed + 41) * 1.4
+        ) * endTaper;
+
+        out[i] = {
+          x: p.x + nx * offset,
+          y: p.y + ny * offset
+        };
+      }
+
+      return out;
+    }
+
+    function evaluateTearConnectivity(layer, jaggedPath) {
+      const testPath = jaggedPath.map(p => ({ x: p.x, y: p.y }));
+      if (testPath.length < 2) return { severed: false, testPath };
+
+      let pathLen = 0;
+      for (let i = 1; i < testPath.length; i++) {
+        pathLen += Math.hypot(
+          testPath[i].x - testPath[i - 1].x,
+          testPath[i].y - testPath[i - 1].y
+        );
+      }
+
+      const first = testPath[0];
+      const last = testPath[testPath.length - 1];
+      const startAnchor = findEndpointAnchor(layer, first, 22, 20, 18);
+      if (startAnchor && Math.hypot(startAnchor.x - first.x, startAnchor.y - first.y) > 0.5) {
+        testPath.unshift({ x: startAnchor.x, y: startAnchor.y });
+      }
+
+      const endAnchor = findEndpointAnchor(layer, last, 16, 18, 15);
+      if (endAnchor) {
+        const sameBorder =
+          startAnchor && startAnchor.onBorder && endAnchor.onBorder &&
+          getBorderSide(startAnchor) === getBorderSide(endAnchor);
+        const startEndDist = Math.hypot(last.x - first.x, last.y - first.y);
+        // 避免刚从边缘撕入一小段就吸附回同一条边或起点
+        const skipEndSnap = (sameBorder && pathLen < 42) || startEndDist < 20;
+        if (!skipEndSnap && Math.hypot(endAnchor.x - last.x, endAnchor.y - last.y) > 0.5) {
+          testPath.push({ x: endAnchor.x, y: endAnchor.y });
+        }
+      }
+
+      // 在 1280x800 原生分辨率下合成当前纸张遮罩 + 既有裂痕 + 新撕口
+      hiMaskCtx.globalCompositeOperation = 'source-over';
+      hiMaskCtx.clearRect(0, 0, W, H);
+      hiMaskCtx.drawImage(layer.maskCanvas, 0, 0);
+
+      hiMaskCtx.globalCompositeOperation = 'destination-out';
+      hiMaskCtx.strokeStyle = '#FFFFFF';
+      for (let s = 0; s < layer.slits.length; s++) {
+        strokePolyline(hiMaskCtx, layer.slits[s], 3.6);
+      }
+      strokePolyline(hiMaskCtx, testPath, 3.6);
+      hiMaskCtx.globalCompositeOperation = 'source-over';
+
+      const data = hiMaskCtx.getImageData(0, 0, W, H).data;
+      for (let i = 0; i < PIXELS; i++) {
+        hiWork[i] = data[i * 4 + 3] > 128 ? 1 : 0;
+        hiLabels[i] = 0;
+      }
+
+      const compSizes = [];
+      let compId = 0;
+      for (let i = 0; i < PIXELS; i++) {
+        if (hiWork[i] === 1 && hiLabels[i] === 0) {
+          compId++;
+          let head = 0;
+          let tail = 0;
+          hiQueue[tail++] = i;
+          hiLabels[i] = compId;
+          let size = 0;
+          while (head < tail) {
+            const cur = hiQueue[head++];
+            size++;
+            const cx = cur % W;
+            const cy = (cur - cx) / W;
+            if (cx > 0 && hiWork[cur - 1] === 1 && hiLabels[cur - 1] === 0) {
+              hiLabels[cur - 1] = compId;
+              hiQueue[tail++] = cur - 1;
+            }
+            if (cx < W - 1 && hiWork[cur + 1] === 1 && hiLabels[cur + 1] === 0) {
+              hiLabels[cur + 1] = compId;
+              hiQueue[tail++] = cur + 1;
+            }
+            if (cy > 0 && hiWork[cur - W] === 1 && hiLabels[cur - W] === 0) {
+              hiLabels[cur - W] = compId;
+              hiQueue[tail++] = cur - W;
+            }
+            if (cy < H - 1 && hiWork[cur + W] === 1 && hiLabels[cur + W] === 0) {
+              hiLabels[cur + W] = compId;
+              hiQueue[tail++] = cur + W;
+            }
+          }
+          compSizes.push({ id: compId, size });
+        }
+      }
+
+      if (compSizes.length < 2) {
+        return { severed: false, testPath };
+      }
+
+      compSizes.sort((a, b) => b.size - a.size);
+      let detachedPixels = 0;
+      for (let i = 1; i < compSizes.length; i++) {
+        detachedPixels += compSizes[i].size;
+      }
+      if (detachedPixels < 40) {
+        return { severed: false, testPath };
+      }
+
+      return {
+        severed: true,
+        labels: hiLabels,
+        mainId: compSizes[0].id,
+        testPath
+      };
+    }
+
+    function getAffectedLayersForTear(startLayer) {
+      const stack = getActiveLayerStack();
+      const idx = stack.indexOf(startLayer);
+      if (idx === -1) return [startLayer];
+      // 从下层露出的边缘/裂痕起撕时，连同它上方的所有纸页一起沿同一条撕口撕开
+      return stack.slice(idx);
+    }
+
+    // 清除两次相邻撕裂间残留的极细纸丝（仅当相对两侧均为画布内的透明破口时清除，避免侵蚀外边界或直角）
+    function cleanupHairlineSlivers(layer, testPath) {
+      if (!testPath || !testPath.length) return false;
+      let minX = W, minY = H, maxX = 0, maxY = 0;
+      for (let i = 0; i < testPath.length; i++) {
+        const p = testPath[i];
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
+
+      const pad = 40;
+      const bx0 = Math.max(0, Math.floor(minX) - pad);
+      const by0 = Math.max(0, Math.floor(minY) - pad);
+      const bx1 = Math.min(W - 1, Math.ceil(maxX) + pad);
+      const by1 = Math.min(H - 1, Math.ceil(maxY) + pad);
+      const bw = bx1 - bx0 + 1;
+      const bh = by1 - by0 + 1;
+      if (bw <= 0 || bh <= 0) return false;
+
+      const data = layer.maskData;
+      // 复用 hiWork 保存只读状态快照，确保判定不受写入干扰
+      for (let y = by0; y <= by1; y++) {
+        const row = y * W;
+        for (let x = bx0; x <= bx1; x++) {
+          hiWork[row + x] = data[(row + x) * 4 + 3] > 128 ? 1 : 0;
+        }
+      }
+
+      const axes = [
+        [1, 0, 22, false],
+        [0, 1, 22, false],
+        [1, 1, 16, true],
+        [1, -1, 16, true]
+      ];
+      const toClear = [];
+
+      function distToVoid(x, y, dx, dy, limit) {
+        for (let step = 1; step <= limit; step++) {
+          const nx = x + dx * step;
+          const ny = y + dy * step;
+          if (nx < 0 || nx >= W || ny < 0 || ny >= H) return -1;
+          if (data[(ny * W + nx) * 4 + 3] <= 128) return step;
+        }
+        return -1;
+      }
+
+      for (let y = by0; y <= by1; y++) {
+        const row = y * W;
+        for (let x = bx0; x <= bx1; x++) {
+          if (hiWork[row + x] !== 1) continue;
+          let isSliver = false;
+          for (let a = 0; a < axes.length; a++) {
+            const dx = axes[a][0];
+            const dy = axes[a][1];
+            const maxSpan = axes[a][2];
+            const isDiag = axes[a][3];
+            const dPos = distToVoid(x, y, dx, dy, maxSpan - 1);
+            if (dPos === -1) continue;
+            const dNeg = distToVoid(x, y, -dx, -dy, maxSpan - dPos);
+            if (dNeg === -1) continue;
+            if (isDiag) {
+              // 对角检测仅在垂直方向未贴近破口时生效，防止削平正常 90° 直角
+              const pDx = -dy;
+              const pDy = dx;
+              if (distToVoid(x, y, pDx, pDy, 5) !== -1 || distToVoid(x, y, -pDx, -pDy, 5) !== -1) {
+                continue;
+              }
+            }
+            isSliver = true;
+            break;
+          }
+          if (isSliver) toClear.push(x - bx0, y - by0);
+        }
+      }
+
+      if (!toClear.length) return false;
+      const mctx = layer.maskCanvas.getContext('2d', { willReadFrequently: true });
+      const img = mctx.getImageData(bx0, by0, bw, bh);
+      const px = img.data;
+      for (let i = 0; i < toClear.length; i += 2) {
+        const idx = (toClear[i + 1] * bw + toClear[i]) * 4;
+        px[idx + 3] = 0;
+      }
+      mctx.putImageData(img, bx0, by0);
+      return true;
+    }
+
+    // 清理细纸丝移除后可能产生的小型悬空孤岛
+    function removeDetachedIslands(layer) {
+      const alphaData = layer.maskData;
+      for (let i = 0; i < PIXELS; i++) {
+        hiWork[i] = alphaData[i * 4 + 3] > 128 ? 1 : 0;
+        hiLabels[i] = 0;
+      }
+
+      const compSizes = [];
+      let compId = 0;
+      for (let i = 0; i < PIXELS; i++) {
+        if (hiWork[i] === 1 && hiLabels[i] === 0) {
+          compId++;
+          let head = 0;
+          let tail = 0;
+          hiQueue[tail++] = i;
+          hiLabels[i] = compId;
+          let size = 0;
+          while (head < tail) {
+            const cur = hiQueue[head++];
+            size++;
+            const cx = cur % W;
+            const cy = (cur - cx) / W;
+            if (cx > 0 && hiWork[cur - 1] === 1 && hiLabels[cur - 1] === 0) {
+              hiLabels[cur - 1] = compId;
+              hiQueue[tail++] = cur - 1;
+            }
+            if (cx < W - 1 && hiWork[cur + 1] === 1 && hiLabels[cur + 1] === 0) {
+              hiLabels[cur + 1] = compId;
+              hiQueue[tail++] = cur + 1;
+            }
+            if (cy > 0 && hiWork[cur - W] === 1 && hiLabels[cur - W] === 0) {
+              hiLabels[cur - W] = compId;
+              hiQueue[tail++] = cur - W;
+            }
+            if (cy < H - 1 && hiWork[cur + W] === 1 && hiLabels[cur + W] === 0) {
+              hiLabels[cur + W] = compId;
+              hiQueue[tail++] = cur + W;
+            }
+          }
+          compSizes.push({ id: compId, size });
+        }
+      }
+
+      if (compSizes.length < 2) return false;
+      compSizes.sort((a, b) => b.size - a.size);
+      const mainId = compSizes[0].id;
+      const sData = hiScrapMaskImg.data;
+      let removed = false;
+      for (let i = 0; i < PIXELS; i++) {
+        const lbl = hiLabels[i];
+        const p = i * 4;
+        if (lbl !== 0 && lbl !== mainId) {
+          sData[p] = 255;
+          sData[p + 1] = 255;
+          sData[p + 2] = 255;
+          sData[p + 3] = 255;
+          removed = true;
+        } else {
+          sData[p] = 0;
+          sData[p + 1] = 0;
+          sData[p + 2] = 0;
+          sData[p + 3] = 0;
+        }
+      }
+      if (!removed) return false;
+      hiScrapMaskCtx.putImageData(hiScrapMaskImg, 0, 0);
+      const mctx = layer.maskCanvas.getContext('2d');
+      mctx.save();
+      mctx.globalCompositeOperation = 'destination-out';
+      mctx.drawImage(hiScrapMaskCanvas, 0, 0);
+      mctx.restore();
+      return true;
+    }
+
+    // 裁掉已经并入空洞或新边界的旧裂痕段，只保留仍在完整纸面上的有效裂痕
+    function trimSlitsToIntact(layer) {
+      const nextSlits = [];
+      for (let s = 0; s < layer.slits.length; s++) {
+        const pts = layer.slits[s];
+        let run = [];
+        for (let i = 0; i < pts.length; i++) {
+          if (isIntactAt(layer, pts[i].x, pts[i].y)) {
+            run.push(pts[i]);
+          } else {
+            if (run.length >= 2) nextSlits.push(run);
+            run = [];
+          }
+        }
+        if (run.length >= 2) nextSlits.push(run);
+      }
+      layer.slits = nextSlits;
+    }
+
+    function commitSeveredTear(layer, evalRes, pullX, pullY) {
+      const { mainId, testPath } = evalRes;
+
+      // 生成原生 1280x800 高清被撕除区域遮罩（仅包含脱离碎块，保留存活主体上无关的未断旧裂痕）
+      const sData = hiScrapMaskImg.data;
+      let sumX = 0;
+      let sumY = 0;
+      let count = 0;
+
+      for (let i = 0; i < PIXELS; i++) {
+        const lbl = hiLabels[i];
+        const p = i * 4;
+        if (lbl !== 0 && lbl !== mainId) {
+          sData[p] = 255;
+          sData[p + 1] = 255;
+          sData[p + 2] = 255;
+          sData[p + 3] = 255;
+          if ((i & 3) === 0) {
+            const gx = i % W;
+            const gy = (i - gx) / W;
+            sumX += gx;
+            sumY += gy;
+            count++;
+          }
+        } else {
+          sData[p] = 0;
+          sData[p + 1] = 0;
+          sData[p + 2] = 0;
+          sData[p + 3] = 0;
+        }
+      }
+
+      // 关键修复：清除紧贴脱离碎块的旧裂痕带（lbl === 0 且原 maskData 未镂空的 3.2px 通道），
+      // 防止旧裂痕在撕断后作为独立纸条残留在破口正中央
+      const origData = layer.maskData;
+      hiWork.fill(0);
+      let seedHead = 0;
+      let seedTail = 0;
+      for (let i = 0; i < PIXELS; i++) {
+        if (hiLabels[i] === 0 && origData[i * 4 + 3] > 0) {
+          const x = i % W;
+          const y = (i - x) / W;
+          let touchesScrap = false;
+          if (x > 0 && hiLabels[i - 1] !== 0 && hiLabels[i - 1] !== mainId) touchesScrap = true;
+          else if (x < W - 1 && hiLabels[i + 1] !== 0 && hiLabels[i + 1] !== mainId) touchesScrap = true;
+          else if (y > 0 && hiLabels[i - W] !== 0 && hiLabels[i - W] !== mainId) touchesScrap = true;
+          else if (y < H - 1 && hiLabels[i + W] !== 0 && hiLabels[i + W] !== mainId) touchesScrap = true;
+          if (touchesScrap) {
+            hiWork[i] = 1;
+            hiQueue[seedTail++] = i;
+          }
+        }
+      }
+
+      while (seedHead < seedTail) {
+        const cur = hiQueue[seedHead++];
+        const dist = hiWork[cur];
+        const p = cur * 4;
+        sData[p] = 255;
+        sData[p + 1] = 255;
+        sData[p + 2] = 255;
+        sData[p + 3] = 255;
+
+        if (dist >= 6) continue;
+        const x = cur % W;
+        const y = (cur - x) / W;
+        const nextD = dist + 1;
+        if (x > 0 && hiWork[cur - 1] === 0 && hiLabels[cur - 1] === 0 && origData[(cur - 1) * 4 + 3] > 0) {
+          hiWork[cur - 1] = nextD;
+          hiQueue[seedTail++] = cur - 1;
+        }
+        if (x < W - 1 && hiWork[cur + 1] === 0 && hiLabels[cur + 1] === 0 && origData[(cur + 1) * 4 + 3] > 0) {
+          hiWork[cur + 1] = nextD;
+          hiQueue[seedTail++] = cur + 1;
+        }
+        if (y > 0 && hiWork[cur - W] === 0 && hiLabels[cur - W] === 0 && origData[(cur - W) * 4 + 3] > 0) {
+          hiWork[cur - W] = nextD;
+          hiQueue[seedTail++] = cur - W;
+        }
+        if (y < H - 1 && hiWork[cur + W] === 0 && hiLabels[cur + W] === 0 && origData[(cur + W) * 4 + 3] > 0) {
+          hiWork[cur + W] = nextD;
+          hiQueue[seedTail++] = cur + W;
+        }
+      }
+
+      hiScrapMaskCtx.putImageData(hiScrapMaskImg, 0, 0);
+
+      // 捕获脱离碎纸片画面（照片 + 丙烯涂鸦）
+      const scrapCanvas = document.createElement('canvas');
+      scrapCanvas.width = W;
+      scrapCanvas.height = H;
+      const sctx = scrapCanvas.getContext('2d');
+      sctx.drawImage(layer.baseCanvas, 0, 0);
+      sctx.drawImage(layer.markerCanvas, 0, 0);
+      sctx.globalCompositeOperation = 'destination-in';
+      sctx.drawImage(hiScrapMaskCanvas, 0, 0);
+
+      // 从主纸张 maskCanvas 中永久挖除脱离碎块、贴边旧裂痕带与本次高清锯齿撕口
+      const mctx = layer.maskCanvas.getContext('2d');
+      mctx.save();
+      mctx.globalCompositeOperation = 'destination-out';
+      mctx.drawImage(hiScrapMaskCanvas, 0, 0);
+      mctx.strokeStyle = '#FFFFFF';
+      strokePolyline(mctx, testPath, 3.2);
+      mctx.restore();
+
+      layer.hasTear = true;
+      refreshMaskCache(layer);
+
+      // 合并相邻撕口间意外残留的极细纸丝，并清除由此断开的小型孤岛
+      if (cleanupHairlineSlivers(layer, testPath)) {
+        refreshMaskCache(layer);
+        if (removeDetachedIslands(layer)) {
+          refreshMaskCache(layer);
+        }
+      }
+
+      // 裁剪掉已并入破口的旧裂痕段
+      trimSlitsToIntact(layer);
+
+      rebuildPulpFromMask(layer);
+
+      const cx = count ? sumX / count : W * 0.5;
+      const cy = count ? sumY / count : H * 0.5;
+      fallingScraps.push({
+        canvas: scrapCanvas,
+        cx,
+        cy,
+        dx: pullX * 0.32 + (Math.random() - 0.5) * 24,
+        dy: pullY * 0.32 + 44,
+        rot: (pullX >= 0 ? 1 : -1) * 0.09,
+        startTime: performance.now(),
+        duration: 240
+      });
+    }
+
+    // 绘制微张的真实撕裂口：在遮罩上镂空锯齿缝隙（直接透出下一页），并在边缘绘制克制的哑光白纸浆纤维
+    function carveCreviceOnMask(ctx, pts, width) {
+      if (!pts || pts.length < 2) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.strokeStyle = '#FFFFFF';
+      strokePolyline(ctx, pts, width);
+      ctx.restore();
+    }
+
+    function drawCrevicePulpEdges(ctx, pts, gapWidth) {
+      if (!pts || pts.length < 2) return;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // 更轻、更克制的平面纤维轮廓线（避免双轨重灰线）
+      ctx.strokeStyle = 'rgba(28, 25, 23, 0.08)';
+      ctx.lineWidth = gapWidth + 3.6;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+
+      // 内层哑光白纸浆纤维边
+      ctx.strokeStyle = PULP_COLOR;
+      ctx.lineWidth = gapWidth + 2.4;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+
+      // 细微纤维毛刺（纯 2D）
+      ctx.strokeStyle = 'rgba(249, 247, 242, 0.85)';
+      ctx.lineWidth = 1.0;
+      for (let i = 2; i < pts.length - 1; i += 3) {
+        const p = pts[i];
+        const prev = pts[i - 1];
+        const dx = p.x - prev.x;
+        const dy = p.y - prev.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const side = (i % 2 === 0) ? 1 : -1;
+        const fLen = 1.4 + hash1D(p.x * 0.7 + p.y * 1.3) * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x + nx * side * (gapWidth * 0.45), p.y + ny * side * (gapWidth * 0.45));
+        ctx.lineTo(p.x + nx * side * (gapWidth * 0.45 + fLen), p.y + ny * side * (gapWidth * 0.45 + fLen));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /* ==========================================================================
+       7. 《黑球》(La Bola Negra) 多毛刷灰调干枯玫瑰粉丙烯涂鸦引擎（带局部脏矩形记录）
+       ========================================================================== */
+    function hash1D(n) {
+      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+
+    function fbm1D(x, seed) {
+      let v = 0, amp = 0.55, freq = 1.0;
+      for (let o = 0; o < 3; o++) {
+        const i = Math.floor(x * freq);
+        const f = x * freq - i;
+        const u = f * f * (3 - 2 * f);
+        const n = hash1D(i + (seed + o * 17) * 57) * (1 - u) + hash1D(i + 1 + (seed + o * 17) * 57) * u;
+        v += (n - 0.5) * 2 * amp;
+        freq *= 2.2;
+        amp *= 0.48;
+      }
+      return v;
+    }
+
+    // 24 根独立微色差刷毛，模拟干枯玫瑰粉丙烯刷痕与干笔飞白
+    const BRISTLE_COUNT = 24;
+    const BRISTLES = Array.from({ length: BRISTLE_COUNT }, (_, i) => {
+      const t = i / (BRISTLE_COUNT - 1);
+      const baseOff = t * 2 - 1;
+      const jitter = (hash1D(i * 13.7 + 1.9) - 0.5) * 0.08;
+      const edgeDist = Math.abs(baseOff);
+      return {
+        offset: baseOff + jitter,
+        color: BRISTLE_PALETTE[Math.floor(hash1D(i * 7.3 + 4.1) * BRISTLE_PALETTE.length)],
+        width: 1.15 + hash1D(i * 19.1 + 2.3) * 1.35 * (1 - edgeDist * 0.35),
+        alphaBase: 0.54 + hash1D(i * 23.7 + 0.7) * 0.34,
+        dryThreshold: 0.24 + (1 - edgeDist * 0.55) * 0.52 + hash1D(i * 31.3) * 0.16,
+        phase: hash1D(i * 11.9 + 5.7) * 100
+      };
+    });
+
+    // 活跃绘制期间为每个被画到的真实页面维护独立临时笔触画布及最小脏矩形包围盒
+    let activeMarkerStrokes = new Map(); // Map<layer, { canvas, minX, minY, maxX, maxY }>
+    let strokeTravel = 0;
+
+    function getOrCreateStrokeEntry(layer) {
+      let entry = activeMarkerStrokes.get(layer);
+      if (!entry) {
+        const c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        entry = { canvas: c, minX: W, minY: H, maxX: 0, maxY: 0 };
+        activeMarkerStrokes.set(layer, entry);
+      }
+      return entry;
+    }
+
+    function drawAcrylicMarkerSegment(p0, ctrl, p1, speed) {
+      const approxLen = Math.hypot(ctrl.x - p0.x, ctrl.y - p0.y) + Math.hypot(p1.x - ctrl.x, p1.y - ctrl.y);
+      if (approxLen < 0.4) return;
+
+      const normSpeed = Math.min(speed / 34, 1);
+      const brushHalfWidth = 10.5 - normSpeed * 2.4;
+      const pad = brushHalfWidth + 6;
+      const steps = Math.max(1, Math.ceil(approxLen / 2.6));
+
+      let prevX = p0.x;
+      let prevY = p0.y;
+
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        const mt = 1 - t;
+        const px = mt * mt * p0.x + 2 * mt * t * ctrl.x + t * t * p1.x;
+        const py = mt * mt * p0.y + 2 * mt * t * ctrl.y + t * t * p1.y;
+
+        const dx = px - prevX;
+        const dy = py - prevY;
+        const segLen = Math.hypot(dx, dy);
+        if (segLen < 0.25) continue;
+
+        strokeTravel += segLen;
+        const nx = -dy / segLen;
+        const ny = dx / segLen;
+
+        // 仅在画布范围内落墨，支持从边缘起笔或刷出画面外
+        if (px >= -pad && px <= W + pad && py >= -pad && py <= H + pad) {
+          const cx = Math.max(0, Math.min(W - 1, px));
+          const cy = Math.max(0, Math.min(H - 1, py));
+          const targetLayer = getTopmostLayerAt(cx, cy);
+          if (targetLayer) {
+            const entry = getOrCreateStrokeEntry(targetLayer);
+            entry.minX = Math.min(entry.minX, px - pad, prevX - pad);
+            entry.minY = Math.min(entry.minY, py - pad, prevY - pad);
+            entry.maxX = Math.max(entry.maxX, px + pad, prevX + pad);
+            entry.maxY = Math.max(entry.maxY, py + pad, prevY + pad);
+
+            const sctx = entry.canvas.getContext('2d');
+            sctx.save();
+            sctx.lineCap = 'round';
+            const isPooling = normSpeed < 0.16;
+
+            for (let b = 0; b < BRISTLE_COUNT; b++) {
+              const br = BRISTLES[b];
+              const skipNoise = hash1D(Math.floor(strokeTravel * 0.08 + br.phase));
+              if (normSpeed > br.dryThreshold && skipNoise > 0.58) continue;
+
+              const off = br.offset * brushHalfWidth;
+              sctx.strokeStyle = br.color;
+              sctx.lineWidth = br.width * (isPooling ? 1.18 : 1.0);
+              sctx.globalAlpha = Math.min(0.95, br.alphaBase * (1 - normSpeed * 0.22));
+              sctx.beginPath();
+              sctx.moveTo(prevX + nx * off, prevY + ny * off);
+              sctx.lineTo(px + nx * off, py + ny * off);
+              sctx.stroke();
+            }
+            sctx.restore();
+          }
+        }
+
+        prevX = px;
+        prevY = py;
+      }
+    }
+
+    function commitActiveMarkerStrokes() {
+      if (activeMarkerStrokes.size === 0) return;
+      const patches = [];
+
+      for (const [layer, entry] of activeMarkerStrokes.entries()) {
+        const x = Math.max(0, Math.floor(entry.minX));
+        const y = Math.max(0, Math.floor(entry.minY));
+        const x2 = Math.min(W, Math.ceil(entry.maxX));
+        const y2 = Math.min(H, Math.ceil(entry.maxY));
+        const rw = x2 - x;
+        const rh = y2 - y;
+        if (rw <= 0 || rh <= 0) continue;
+
+        const mctx = layer.markerCanvas.getContext('2d', { willReadFrequently: true });
+        const before = mctx.getImageData(x, y, rw, rh);
+        const beforeHasMarker = layer.hasMarker;
+
+        mctx.save();
+        mctx.globalAlpha = 0.82;
+        mctx.drawImage(entry.canvas, x, y, rw, rh, x, y, rw, rh);
+        mctx.restore();
+
+        layer.hasMarker = true;
+        const after = mctx.getImageData(x, y, rw, rh);
+
+        patches.push({
+          kind: 'marker',
+          layer,
+          x, y,
+          before,
+          after,
+          beforeHasMarker,
+          afterHasMarker: true
+        });
+      }
+
+      activeMarkerStrokes.clear();
+      strokeTravel = 0;
+
+      if (patches.length) {
+        pushUndoEntry(patches);
+        scheduleSaveBook(state.activeBook);
+      }
+    }
+
+    /* ==========================================================================
+       8. 60fps 纯 2D 多层自底向上渲染循环
+       ========================================================================== */
+    let activeTear = null;   // { layer, affectedLayers, jaggedPath, pullX, pullY }
+    let fallingScraps = [];  // [{ canvas, cx, cy, dx, dy, rot, startTime, duration }]
+
+    function renderStackToContext(ctx, now, includeTransient = true, overrideIndex = null) {
+      const stack = getActiveLayerStack(overrideIndex);
+      if (!stack.length) return;
+      ctx.clearRect(0, 0, W, H);
+
+      for (let i = 0; i < stack.length; i++) {
+        const layer = stack[i];
+        const isTearingThis = includeTransient && activeTear && activeTear.affectedLayers.includes(layer) && activeTear.jaggedPath.length >= 2;
+        const hasSlits = layer.slits.length > 0;
+
+        if (layer.hasTear) {
+          ctx.drawImage(layer.pulpCanvas, 0, 0);
+        }
+
+        layerCompCtx.clearRect(0, 0, W, H);
+        layerCompCtx.globalCompositeOperation = 'source-over';
+        layerCompCtx.drawImage(layer.baseCanvas, 0, 0);
+        layerCompCtx.drawImage(layer.markerCanvas, 0, 0);
+
+        if (includeTransient && activeMarkerStrokes.has(layer)) {
+          layerCompCtx.save();
+          layerCompCtx.globalAlpha = 0.82;
+          layerCompCtx.drawImage(activeMarkerStrokes.get(layer).canvas, 0, 0);
+          layerCompCtx.restore();
+        }
+
+        if (hasSlits) {
+          for (let s = 0; s < layer.slits.length; s++) {
+            drawCrevicePulpEdges(layerCompCtx, layer.slits[s], 1.6);
+          }
+        }
+        if (isTearingThis) {
+          drawCrevicePulpEdges(layerCompCtx, activeTear.jaggedPath, 2.8);
+        }
+
+        layerCompCtx.globalCompositeOperation = 'destination-in';
+        if (hasSlits || isTearingThis) {
+          tempMaskCtx.clearRect(0, 0, W, H);
+          tempMaskCtx.globalCompositeOperation = 'source-over';
+          tempMaskCtx.drawImage(layer.maskCanvas, 0, 0);
+
+          if (hasSlits) {
+            for (let s = 0; s < layer.slits.length; s++) {
+              carveCreviceOnMask(tempMaskCtx, layer.slits[s], 1.6);
+            }
+          }
+          if (isTearingThis) {
+            carveCreviceOnMask(tempMaskCtx, activeTear.jaggedPath, 2.8);
+          }
+          layerCompCtx.drawImage(tempMaskCanvas, 0, 0);
+        } else {
+          layerCompCtx.drawImage(layer.maskCanvas, 0, 0);
+        }
+
+        ctx.drawImage(layerCompCanvas, 0, 0);
+      }
+
+      if (includeTransient && fallingScraps.length) {
+        const nextFalling = [];
+        for (const s of fallingScraps) {
+          const t = Math.min(1, (now - s.startTime) / s.duration);
+          if (t < 1) {
+            const ease = 1 - Math.pow(1 - t, 2);
+            ctx.save();
+            ctx.globalAlpha = 1 - ease;
+            ctx.translate(s.cx + s.dx * ease, s.cy + s.dy * ease);
+            ctx.rotate(s.rot * ease);
+            ctx.translate(-s.cx, -s.cy);
+            ctx.drawImage(s.canvas, 0, 0);
+            ctx.restore();
+            nextFalling.push(s);
+          }
+        }
+        fallingScraps = nextFalling;
+      }
+    }
+
+    function renderFrame(now) {
+      if (state.needsRender || fallingScraps.length > 0) {
+        state.needsRender = false;
+        renderStackToContext(displayCtx, now, true);
+      }
+      requestAnimationFrame(renderFrame);
+    }
+
+    function requestRender() {
+      state.needsRender = true;
+    }
+
+    function updateChrome() {
+      const book = state.books[state.activeBook];
+      const total = book.spreads.length || 1;
+      const cur = (book.currentIndex % total) + 1;
+      document.getElementById('spread-counter').textContent = `${String(cur).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+      document.getElementById('vol-film').classList.toggle('active', state.activeBook === 'film');
+      document.getElementById('vol-digital').classList.toggle('active', state.activeBook === 'digital');
+      document.getElementById('drop-label').textContent = `松开以放入「${state.activeBook === 'film' ? '胶片' : '数码'}」`;
+      btnUndo.disabled = book.undoStack.length === 0;
+      btnRedo.disabled = book.redoStack.length === 0;
+    }
+
+    /* ==========================================================================
+       9. 无按钮自然手势交互（挂在 #stage 上：仅从画纸外侧边缘起手撕纸，页内一律涂鸦）
+       ========================================================================== */
+    let pointer = {
+      active: false,
+      mode: null,
+      startedOutside: false,
+      enteredFrame: false,
+      startClient: { x: 0, y: 0 },
+      startCanvas: { x: 0, y: 0 },
+      prevCanvas: { x: 0, y: 0 },
+      lastMid: null,
+      lastPt: null,
+      lastTime: 0,
+      movedDist: 0,
+      tearTarget: null,
+      tearRawPts: [],
+      tearSeed: 0
+    };
+
+    function clientToCanvas(clientX, clientY) {
+      const rect = spreadFrame.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * W,
+        y: ((clientY - rect.top) / rect.height) * H
+      };
+    }
+
+    function updateCursorVisual(clientX, clientY, isTearHover) {
+      if (contactSheet.classList.contains('open') || exportMenu.classList.contains('open')) {
+        customCursor.classList.remove('visible');
+        return;
+      }
+      customCursor.style.left = `${clientX}px`;
+      customCursor.style.top = `${clientY}px`;
+      customCursor.classList.add('visible');
+      if (isTearHover) {
+        if (!cursorInner.classList.contains('cursor-tear')) cursorInner.className = 'cursor-tear';
+      } else {
+        if (!cursorInner.classList.contains('cursor-marker')) cursorInner.className = 'cursor-marker';
+      }
+    }
+
+    stage.addEventListener('pointerleave', () => {
+      if (!pointer.active) customCursor.classList.remove('visible');
+    });
+
+    // 防止手机端从画纸左右边缘外侧起手撕纸时误触浏览器“左滑返回”手势
+    stage.addEventListener('touchstart', (e) => {
+      if (contactSheet.classList.contains('open') || exportMenu.classList.contains('open')) return;
+      if (e.touches && e.touches.length === 1) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (contactSheet.classList.contains('open') || exportMenu.classList.contains('open')) return;
+      e.preventDefault();
+      stage.setPointerCapture(e.pointerId);
+
+      const pt = clientToCanvas(e.clientX, e.clientY);
+      const outside = isOutsideFrame(pt);
+
+      if (outside) {
+        // 只有从画纸外侧边缘起手，进入外圈撕纸模式
+        pointer = {
+          active: true,
+          mode: 'tear',
+          startedOutside: true,
+          enteredFrame: false,
+          startClient: { x: e.clientX, y: e.clientY },
+          startCanvas: { x: pt.x, y: pt.y },
+          prevCanvas: { x: pt.x, y: pt.y },
+          lastMid: { x: pt.x, y: pt.y },
+          lastPt: { x: pt.x, y: pt.y },
+          lastTime: performance.now(),
+          movedDist: 0,
+          tearTarget: null,
+          tearRawPts: [],
+          tearSeed: Math.random() * 1000
+        };
+        if (e.pointerType === 'mouse') updateCursorVisual(e.clientX, e.clientY, true);
+        return;
+      }
+
+      // 纸面内部：绝不触发外边撕纸；仅极窄范围（7px）落在已有裂痕/破口曲线上允许续撕
+      const interiorTear = findInteriorTearTargetAt(pt.x, pt.y);
+      const startPt = (interiorTear && interiorTear.snapPt) ? interiorTear.snapPt : pt;
+
+      pointer = {
+        active: true,
+        mode: interiorTear ? 'tear' : 'marker',
+        startedOutside: false,
+        enteredFrame: true,
+        startClient: { x: e.clientX, y: e.clientY },
+        startCanvas: { x: startPt.x, y: startPt.y },
+        prevCanvas: { x: pt.x, y: pt.y },
+        lastMid: { x: pt.x, y: pt.y },
+        lastPt: { x: pt.x, y: pt.y },
+        lastTime: performance.now(),
+        movedDist: 0,
+        tearTarget: interiorTear,
+        tearRawPts: interiorTear ? [{ x: startPt.x, y: startPt.y }] : [],
+        tearSeed: Math.random() * 1000
+      };
+
+      if (e.pointerType === 'mouse') {
+        updateCursorVisual(e.clientX, e.clientY, !!interiorTear);
+      }
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      if (contactSheet.classList.contains('open') || exportMenu.classList.contains('open')) {
+        customCursor.classList.remove('visible');
+        return;
+      }
+
+      const pt = clientToCanvas(e.clientX, e.clientY);
+
+      if (!pointer.active) {
+        if (e.pointerType === 'mouse') {
+          const isTearHover = isOutsideFrame(pt) || !!findInteriorTearTargetAt(pt.x, pt.y);
+          updateCursorVisual(e.clientX, e.clientY, isTearHover);
+        }
+        return;
+      }
+
+      if (e.pointerType === 'mouse') {
+        updateCursorVisual(e.clientX, e.clientY, pointer.mode === 'tear');
+      }
+
+      const clientDist = Math.hypot(e.clientX - pointer.startClient.x, e.clientY - pointer.startClient.y);
+      pointer.movedDist = Math.max(pointer.movedDist, clientDist);
+      if (pointer.movedDist <= 5) {
+        pointer.prevCanvas = pt;
+        return;
+      }
+
+      if (pointer.mode === 'marker') {
+        const now = performance.now();
+        const dt = Math.max(now - pointer.lastTime, 1);
+        const canvasDist = Math.hypot(pt.x - pointer.lastPt.x, pt.y - pointer.lastPt.y);
+        const speed = (canvasDist / dt) * 16;
+
+        const mid = {
+          x: (pointer.lastPt.x + pt.x) * 0.5,
+          y: (pointer.lastPt.y + pt.y) * 0.5
+        };
+
+        drawAcrylicMarkerSegment(pointer.lastMid, pointer.lastPt, mid, speed);
+        pointer.lastMid = mid;
+        pointer.lastPt = { x: pt.x, y: pt.y };
+        pointer.lastTime = now;
+        pointer.prevCanvas = pt;
+        requestRender();
+      } else if (pointer.mode === 'tear') {
+        // 如果从画纸外面起手，等到真正跨过纸边进入画纸的一刻锁定精确边界入口与目标图层
+        if (!pointer.enteredFrame) {
+          const seg = clipSegmentToFrame(pointer.prevCanvas, pt);
+          pointer.prevCanvas = pt;
+          if (!seg) return;
+
+          const entry = seg.enter;
+          const endIn = seg.exit;
+          pointer.enteredFrame = true;
+          pointer.startCanvas = entry;
+          // 在边界入口往内探 2px，准确命中此处暴露的最顶层真实纸张（支持从下层暴露边连带撕上层）
+          const probeX = Math.max(0, Math.min(W - 1, entry.x + (endIn.x - entry.x) * 0.08 + (entry.x <= 1 ? 2 : entry.x >= W - 1 ? -2 : 0)));
+          const probeY = Math.max(0, Math.min(H - 1, entry.y + (endIn.y - entry.y) * 0.08 + (entry.y <= 1 ? 2 : entry.y >= H - 1 ? -2 : 0)));
+          const stack = getActiveLayerStack();
+          if (stack.length < 2) return;
+          const targetLayer = getTopmostLayerAt(probeX, probeY) || stack[stack.length - 1];
+          // 只有非最底页才参与撕开
+          if (targetLayer === stack[0] && stack.length > 1) {
+            pointer.tearTarget = { layer: stack[1], kind: 'outer' };
+          } else {
+            pointer.tearTarget = { layer: targetLayer, kind: 'outer' };
+          }
+          pointer.tearRawPts = [entry, endIn];
+        } else if (pointer.tearTarget) {
+          const clamped = {
+            x: Math.max(0, Math.min(W, pt.x)),
+            y: Math.max(0, Math.min(H, pt.y))
+          };
+          const last = pointer.tearRawPts[pointer.tearRawPts.length - 1];
+          if (!last || Math.hypot(clamped.x - last.x, clamped.y - last.y) > 5.0) {
+            // 若穿出另一侧边缘，精确裁剪到出口边缘
+            if (isOutsideFrame(pt)) {
+              const seg = clipSegmentToFrame(pointer.prevCanvas, pt);
+              if (seg) pointer.tearRawPts.push(seg.exit);
+              else pointer.tearRawPts.push(clamped);
+            } else {
+              pointer.tearRawPts.push(clamped);
+            }
+          }
+          pointer.prevCanvas = pt;
+        }
+
+        if (pointer.tearTarget && pointer.tearRawPts.length >= 2) {
+          const jaggedPath = buildJaggedTearPath(pointer.tearRawPts, pointer.tearSeed);
+          const affectedLayers = getAffectedLayersForTear(pointer.tearTarget.layer);
+          activeTear = {
+            layer: pointer.tearTarget.layer,
+            affectedLayers,
+            jaggedPath,
+            pullX: pt.x - pointer.startCanvas.x,
+            pullY: pt.y - pointer.startCanvas.y
+          };
+          requestRender();
+        }
+      }
+    });
+
+    function finishPointer() {
+      if (!pointer.active) return;
+      const wasClick = pointer.movedDist <= 5;
+      const startedOutside = pointer.startedOutside;
+      const mode = pointer.mode;
+      const tear = activeTear;
+      const startX = pointer.startCanvas.x;
+
+      pointer.active = false;
+      activeTear = null;
+
+      if (wasClick) {
+        activeMarkerStrokes.clear();
+        strokeTravel = 0;
+        // 仅在纸面内部轻点才翻页：左半边上一页，右半边下一页；误点画纸外侧留空区不翻页
+        if (!startedOutside) {
+          stepSpread(startX < W * 0.5 ? -1 : 1);
+        }
+        return;
+      }
+
+      if (mode === 'marker') {
+        commitActiveMarkerStrokes();
+      } else if (mode === 'tear' && tear && tear.jaggedPath.length >= 2) {
+        // 忽略刚擦过边界小于 12px 的微小误触
+        let pathLen = 0;
+        for (let i = 1; i < tear.jaggedPath.length; i++) {
+          pathLen += Math.hypot(
+            tear.jaggedPath[i].x - tear.jaggedPath[i - 1].x,
+            tear.jaggedPath[i].y - tear.jaggedPath[i - 1].y
+          );
+        }
+        if (pathLen >= 12) {
+          const layersToTear = tear.affectedLayers || [tear.layer];
+          const patches = [];
+
+          for (let i = 0; i < layersToTear.length; i++) {
+            const targetLayer = layersToTear[i];
+            const beforeMask = targetLayer.hasTear ? cloneCanvas(targetLayer.maskCanvas) : null;
+            const beforeSlits = cloneSlits(targetLayer.slits);
+            const beforeHasTear = targetLayer.hasTear;
+
+            const evalRes = evaluateTearConnectivity(targetLayer, tear.jaggedPath);
+            if (evalRes.severed) {
+              commitSeveredTear(targetLayer, evalRes, tear.pullX, tear.pullY);
+            } else {
+              targetLayer.slits.push(tear.jaggedPath.map(p => ({ x: p.x, y: p.y })));
+            }
+
+            patches.push({
+              kind: 'mask',
+              layer: targetLayer,
+              beforeMask,
+              beforeSlits,
+              beforeHasTear,
+              afterMask: targetLayer.hasTear ? cloneCanvas(targetLayer.maskCanvas) : null,
+              afterSlits: cloneSlits(targetLayer.slits),
+              afterHasTear: targetLayer.hasTear
+            });
+          }
+
+          if (patches.length) {
+            pushUndoEntry(patches);
+            scheduleSaveBook(state.activeBook);
+          }
+        }
+      }
+      requestRender();
+    }
+
+    stage.addEventListener('pointerup', finishPointer);
+    stage.addEventListener('pointercancel', finishPointer);
+
+    /* ==========================================================================
+       10. 翻页、切换画册、复原此页、导出 PNG / 离线多页 PDF、索引页与本地照片导入
+       ========================================================================== */
+    function stepSpread(delta) {
+      const book = state.books[state.activeBook];
+      if (!book.spreads.length) return;
+      book.currentIndex = (book.currentIndex + delta + book.spreads.length) % book.spreads.length;
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(state.activeBook);
+    }
+
+    function switchBook(bookKey) {
+      if (state.activeBook === bookKey) return;
+      state.activeBook = bookKey;
+      closeExportMenu();
+      updateChrome();
+      requestRender();
+      if (contactSheet.classList.contains('open')) renderContactSheet();
+    }
+
+    // 仅调整当前页的留白构图位置（在同比例模板池内轮换），不影响已撕裂痕、涂鸦与其他页面
+    function cycleCurrentSpreadLayout() {
+      if (IS_PUBLISHED_VIEW) return;
+      const book = state.books[state.activeBook];
+      if (!book.spreads.length) return;
+      const spread = book.spreads[book.currentIndex % book.spreads.length];
+      const photo = book.photos.find(p => p.id === spread.photoId);
+      if (!photo) return;
+
+      const pool = LAYOUT_TEMPLATES[getOrientationKey(photo)] || LAYOUT_TEMPLATES.landscape;
+      const curIdx = pool.findIndex(t => t.id === spread.templateId);
+      const nextTemplate = pool[(curIdx + 1) % pool.length];
+      const beforeTemplate = spread.template;
+
+      spread.template = nextTemplate;
+      spread.templateId = nextTemplate.id;
+      renderEditorialSpread(spread.baseCanvas, nextTemplate, [photo]);
+
+      pushUndoEntry([{
+        kind: 'layout',
+        layer: spread,
+        photo,
+        beforeTemplate,
+        afterTemplate: nextTemplate
+      }]);
+
+      requestRender();
+      scheduleSaveBook(state.activeBook);
+    }
+
+    function resetCurrentSpread() {
+      const book = state.books[state.activeBook];
+      if (!book.spreads.length) return;
+      const spread = book.spreads[book.currentIndex % book.spreads.length];
+
+      const kctx = spread.markerCanvas.getContext('2d', { willReadFrequently: true });
+      const beforeMarker = kctx.getImageData(0, 0, W, H);
+      const beforeHasMarker = spread.hasMarker;
+      const beforeMask = spread.hasTear ? cloneCanvas(spread.maskCanvas) : null;
+      const beforeSlits = cloneSlits(spread.slits);
+      const beforeHasTear = spread.hasTear;
+
+      // 发布展示模式下，「复原」会恢复到作者发布的原版状态而非空白页
+      const pub = IS_PUBLISHED_VIEW ? spread.publishedSnapshot : null;
+
+      kctx.clearRect(0, 0, W, H);
+      if (pub && pub.markerCanvas) {
+        kctx.drawImage(pub.markerCanvas, 0, 0);
+        spread.hasMarker = pub.hasMarker;
+      } else {
+        spread.hasMarker = false;
+      }
+      const afterMarker = kctx.getImageData(0, 0, W, H);
+
+      const mctx = spread.maskCanvas.getContext('2d');
+      mctx.globalCompositeOperation = 'source-over';
+      mctx.clearRect(0, 0, W, H);
+      if (pub && pub.maskCanvas) {
+        mctx.drawImage(pub.maskCanvas, 0, 0);
+        spread.hasTear = pub.hasTear;
+        spread.slits = cloneSlits(pub.slits);
+        refreshMaskCache(spread);
+        if (spread.hasTear) rebuildPulpFromMask(spread);
+        else spread.pulpCanvas.getContext('2d').clearRect(0, 0, W, H);
+      } else {
+        spread.pulpCanvas.getContext('2d').clearRect(0, 0, W, H);
+        mctx.fillStyle = '#FFFFFF';
+        mctx.fillRect(0, 0, W, H);
+        spread.slits = pub ? cloneSlits(pub.slits) : [];
+        spread.hasTear = false;
+        refreshMaskCache(spread);
+      }
+
+      pushUndoEntry([{
+        kind: 'reset',
+        layer: spread,
+        maskPatch: {
+          kind: 'mask',
+          layer: spread,
+          beforeMask,
+          beforeSlits,
+          beforeHasTear,
+          afterMask: spread.hasTear ? cloneCanvas(spread.maskCanvas) : null,
+          afterSlits: cloneSlits(spread.slits),
+          afterHasTear: spread.hasTear
+        },
+        markerPatch: {
+          kind: 'marker',
+          layer: spread,
+          x: 0, y: 0,
+          before: beforeMarker,
+          after: afterMarker,
+          beforeHasMarker,
+          afterHasMarker: spread.hasMarker
+        }
+      }]);
+
+      requestRender();
+      scheduleSaveBook(state.activeBook);
+      showToast(pub ? '已复原至原版此页' : '已复原此页');
+    }
+
+    function toggleExportMenu(e) {
+      e.stopPropagation();
+      exportMenu.classList.toggle('open');
+      if (exportMenu.classList.contains('open')) customCursor.classList.remove('visible');
+    }
+
+    function closeExportMenu() {
+      exportMenu.classList.remove('open');
+    }
+
+    window.addEventListener('click', (e) => {
+      if (!e.target.closest('#export-menu') && !e.target.closest('#btn-export')) {
+        closeExportMenu();
+      }
+    });
+
+    function exportSpreadPNG() {
+      closeExportMenu();
+      const out = document.createElement('canvas');
+      out.width = W;
+      out.height = H;
+      renderStackToContext(out.getContext('2d'), performance.now(), false);
+
+      const book = state.books[state.activeBook];
+      const num = String((book.currentIndex % book.spreads.length) + 1).padStart(2, '0');
+      const link = document.createElement('a');
+      link.download = `2026-photo-zine-${state.activeBook}-${num}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+      showToast('已保存当前页 PNG');
+    }
+
+    // 零外部依赖离线多页 PDF 1.4 生成器（直接嵌入 1280x800 高清 JPEG XObject）
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = dataUrl.split(',')[1];
+      const raw = atob(base64);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      return bytes;
+    }
+
+    function buildMultiPagePDFBlob(jpegByteArrays, imgW, imgH) {
+      const pageW = 640;
+      const pageH = 400;
+      const enc = new TextEncoder();
+      const chunks = [];
+      let offset = 0;
+      const offsets = [0]; // 索引 0 留给 free object
+
+      function pushBytes(arr) {
+        chunks.push(arr);
+        offset += arr.length;
+      }
+      function pushStr(str) {
+        pushBytes(enc.encode(str));
+      }
+      function beginObj() {
+        offsets.push(offset);
+        return offsets.length - 1;
+      }
+
+      // Header
+      pushBytes(new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52, 10, 37, 226, 227, 207, 211, 10]));
+
+      const catalogObj = 1;
+      const pagesObj = 2;
+      const n = jpegByteArrays.length;
+      const kidRefs = [];
+      for (let i = 0; i < n; i++) kidRefs.push(`${3 + i * 3} 0 R`);
+
+      beginObj();
+      pushStr(`${catalogObj} 0 obj\n<< /Type /Catalog /Pages ${pagesObj} 0 R >>\nendobj\n`);
+
+      beginObj();
+      pushStr(`${pagesObj} 0 obj\n<< /Type /Pages /Kids [${kidRefs.join(' ')}] /Count ${n} >>\nendobj\n`);
+
+      for (let i = 0; i < n; i++) {
+        const pageObj = 3 + i * 3;
+        const cntObj = pageObj + 1;
+        const imgObj = pageObj + 2;
+        const jpeg = jpegByteArrays[i];
+        const contentStream = `q\n${pageW} 0 0 ${pageH} 0 0 cm\n/Im0 Do\nQ\n`;
+        const contentBytes = enc.encode(contentStream);
+
+        beginObj();
+        pushStr(`${pageObj} 0 obj\n<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 ${imgObj} 0 R >> >> /Contents ${cntObj} 0 R >>\nendobj\n`);
+
+        beginObj();
+        pushStr(`${cntObj} 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+        pushBytes(contentBytes);
+        pushStr(`endstream\nendobj\n`);
+
+        beginObj();
+        pushStr(`${imgObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
+        pushBytes(jpeg);
+        pushStr(`\nendstream\nendobj\n`);
+      }
+
+      const xrefOffset = offset;
+      pushStr(`xref\n0 ${offsets.length}\n`);
+      pushStr(`0000000000 65535 f \n`);
+      for (let i = 1; i < offsets.length; i++) {
+        pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+      }
+      pushStr(`trailer\n<< /Size ${offsets.length} /Root ${catalogObj} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+      return new Blob(chunks, { type: 'application/pdf' });
+    }
+
+    async function exportBookPDF() {
+      closeExportMenu();
+      const book = state.books[state.activeBook];
+      if (!book.spreads.length) return;
+      showToast(`正在生成整本 PDF（${book.spreads.length} 页）...`);
+
+      await new Promise(r => setTimeout(r, 30));
+
+      const out = document.createElement('canvas');
+      out.width = W;
+      out.height = H;
+      const octx = out.getContext('2d');
+      const jpegPages = [];
+
+      for (let i = 0; i < book.spreads.length; i++) {
+        renderStackToContext(octx, performance.now(), false, i);
+        jpegPages.push(dataUrlToUint8Array(out.toDataURL('image/jpeg', 0.92)));
+      }
+
+      const blob = buildMultiPagePDFBlob(jpegPages, W, H);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = `2026-photo-zine-${state.activeBook}.pdf`;
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast('已导出整本 PDF');
+    }
+
+    // 打包为单文件成品 index.html：内嵌两本照片、撕痕与丙烯涂鸦，直接拖上 Netlify/Vercel/GitHub Pages 即可分享链接
+    function blobToDataURL(blob) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result || null);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function photoToPublishedDataURL(photo) {
+      if (photo.blob && photo.blob.size <= 1.2 * 1024 * 1024 && Math.max(photo.width, photo.height) <= 2048) {
+        const url = await blobToDataURL(photo.blob);
+        if (url) return url;
+      }
+      const iw = photo.width || photo.img.naturalWidth || photo.img.width || 1;
+      const ih = photo.height || photo.img.naturalHeight || photo.img.height || 1;
+      const scale = Math.min(1, 2048 / Math.max(iw, ih));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(iw * scale));
+      c.height = Math.max(1, Math.round(ih * scale));
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.fillStyle = PAPER_FRONT;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(photo.img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.88);
+    }
+
+    async function exportPublishedHTML() {
+      closeExportMenu();
+      showToast('正在打包发布网页...');
+      await new Promise(r => setTimeout(r, 40));
+
+      const payload = {
+        version: 1,
+        publishedAt: new Date().toISOString(),
+        books: {}
+      };
+
+      for (const bookKey of ['film', 'digital']) {
+        const book = state.books[bookKey];
+        const photos = [];
+        for (const p of book.photos) {
+          const dataUrl = await photoToPublishedDataURL(p);
+          photos.push({ id: p.id, width: p.width, height: p.height, dataUrl });
+        }
+        const spreads = book.spreads.map(sp => ({
+          id: sp.id,
+          photoId: sp.photoId,
+          templateId: sp.templateId,
+          hasTear: sp.hasTear,
+          hasMarker: sp.hasMarker,
+          slits: cloneSlits(sp.slits),
+          markerDataUrl: sp.hasMarker ? sp.markerCanvas.toDataURL('image/png') : null,
+          maskDataUrl: sp.hasTear ? sp.maskCanvas.toDataURL('image/png') : null
+        }));
+        payload.books[bookKey] = {
+          isDemo: book.isDemo,
+          currentIndex: 0,
+          photos,
+          spreads
+        };
+      }
+
+      const clone = document.documentElement.cloneNode(true);
+      clone.querySelector('#export-menu')?.classList.remove('open');
+      clone.querySelector('#contact-sheet')?.classList.remove('open');
+      clone.querySelector('#drop-overlay')?.classList.remove('active');
+      const toastEl = clone.querySelector('#toast');
+      if (toastEl) {
+        toastEl.classList.remove('show');
+        toastEl.textContent = '';
+      }
+      const cursorEl = clone.querySelector('#custom-cursor');
+      if (cursorEl) {
+        cursorEl.classList.remove('visible');
+        cursorEl.removeAttribute('style');
+      }
+      const sheetGrid = clone.querySelector('#sheet-grid');
+      if (sheetGrid) sheetGrid.innerHTML = '';
+      clone.querySelector('body')?.classList.remove('published-mode');
+      clone.querySelector('#zine-published-data')?.remove();
+
+      const dataScript = document.createElement('script');
+      dataScript.id = 'zine-published-data';
+      const safeJson = JSON.stringify(payload).replace(/</g, '\\u003c');
+      dataScript.textContent = `window.__ZINE_PUBLISHED_DATA__ = ${safeJson};`;
+      clone.querySelector('head').appendChild(dataScript);
+
+      const htmlString = '<!DOCTYPE html>\n' + clone.outerHTML;
+      const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = 'index.html';
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('已生成可部署网页 index.html');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    let draggedSpreadIdx = null;
+    let clearConfirmTimer = null;
+
+    function resetClearBookButton() {
+      clearTimeout(clearConfirmTimer);
+      clearConfirmTimer = null;
+      const btn = document.getElementById('btn-clear-book');
+      if (btn) {
+        btn.dataset.armed = '';
+        btn.textContent = '清空重置';
+      }
+    }
+
+    function openContactSheet() {
+      closeExportMenu();
+      customCursor.classList.remove('visible');
+      resetClearBookButton();
+      renderContactSheet();
+      contactSheet.classList.add('open');
+    }
+
+    function closeContactSheet() {
+      contactSheet.classList.remove('open');
+      resetClearBookButton();
+    }
+
+    async function handleClearBookClick() {
+      if (IS_PUBLISHED_VIEW) return;
+      const btn = document.getElementById('btn-clear-book');
+      if (!btn) return;
+      if (btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        btn.textContent = '确认清空？';
+        clearTimeout(clearConfirmTimer);
+        clearConfirmTimer = setTimeout(resetClearBookButton, 3500);
+        return;
+      }
+
+      resetClearBookButton();
+      const bookKey = state.activeBook;
+      const book = state.books[bookKey];
+      await clearBookFromDB(bookKey);
+
+      book.isDemo = true;
+      book.photos = DEMO_SPECS[bookKey].map(s => {
+        const p = renderProceduralPhoto(s);
+        p.id = genId('ph');
+        return p;
+      });
+      buildSpreadsForBook(bookKey);
+      updateChrome();
+      requestRender();
+      renderContactSheet();
+      showToast(`已重置「${bookKey === 'film' ? '胶片' : '数码'}」为默认示例`);
+    }
+
+    /* 极简缩略索引页（跳转 / 拖拽与触屏调序 / 单击删单张 / 两步确认清空重置） */
+    function renderContactSheet() {
+      const bookKey = state.activeBook;
+      const book = state.books[bookKey];
+      document.getElementById('sheet-title').textContent = bookKey === 'film' ? '胶片' : '数码';
+      document.getElementById('sheet-count').textContent = String(book.spreads.length).padStart(2, '0');
+      document.getElementById('sheet-hint').textContent = IS_PUBLISHED_VIEW
+        ? '单击缩略图跳转'
+        : '拖拽或点按箭头调整顺序 · 单击跳转';
+
+      const grid = document.getElementById('sheet-grid');
+      grid.innerHTML = '';
+
+      const thumbW = 320;
+      const thumbH = 200;
+      const sx = thumbW / W;
+      const sy = thumbH / H;
+
+      book.spreads.forEach((sp, idx) => {
+        const card = document.createElement('div');
+        card.className = 'sheet-card' + (idx === (book.currentIndex % book.spreads.length) ? ' current' : '');
+        card.draggable = !IS_PUBLISHED_VIEW;
+        card.dataset.index = String(idx);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'sheet-thumb-wrap';
+
+        const thumb = document.createElement('canvas');
+        thumb.className = 'sheet-thumb';
+        thumb.width = thumbW;
+        thumb.height = thumbH;
+        const tctx = thumb.getContext('2d');
+        tctx.drawImage(sp.baseCanvas, 0, 0, thumbW, thumbH);
+        if (sp.hasMarker) tctx.drawImage(sp.markerCanvas, 0, 0, thumbW, thumbH);
+
+        // 完整补画未断裂痕，确保缩略图与主画布完全一致
+        if (sp.slits && sp.slits.length > 0) {
+          tctx.save();
+          tctx.scale(sx, sy);
+          for (let s = 0; s < sp.slits.length; s++) {
+            drawCrevicePulpEdges(tctx, sp.slits[s], 2.2);
+          }
+          tctx.globalCompositeOperation = 'destination-out';
+          tctx.strokeStyle = '#FFFFFF';
+          for (let s = 0; s < sp.slits.length; s++) {
+            strokePolyline(tctx, sp.slits[s], 2.2);
+          }
+          tctx.restore();
+        }
+
+        if (sp.hasTear) {
+          tctx.save();
+          tctx.globalCompositeOperation = 'destination-in';
+          tctx.drawImage(sp.maskCanvas, 0, 0, thumbW, thumbH);
+          tctx.restore();
+          tctx.save();
+          tctx.globalCompositeOperation = 'destination-over';
+          tctx.drawImage(sp.pulpCanvas, 0, 0, thumbW, thumbH);
+          tctx.fillStyle = '#EAE6DC';
+          tctx.fillRect(0, 0, thumbW, thumbH);
+          tctx.restore();
+        } else if (sp.slits && sp.slits.length > 0) {
+          tctx.save();
+          tctx.globalCompositeOperation = 'destination-over';
+          tctx.fillStyle = '#EAE6DC';
+          tctx.fillRect(0, 0, thumbW, thumbH);
+          tctx.restore();
+        }
+        wrap.appendChild(thumb);
+
+        if (!IS_PUBLISHED_VIEW && book.spreads.length > 1) {
+          const delBtn = document.createElement('button');
+          delBtn.className = 'sheet-del';
+          delBtn.textContent = '×';
+          delBtn.title = '移除此页';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteSpreadAt(idx);
+          });
+          wrap.appendChild(delBtn);
+        }
+
+        const meta = document.createElement('div');
+        meta.className = 'sheet-card-meta';
+
+        const label = document.createElement('span');
+        label.className = 'sheet-num';
+        label.textContent = String(idx + 1).padStart(2, '0');
+        meta.appendChild(label);
+
+        // 触屏与桌面端通用的微调排序按钮
+        if (!IS_PUBLISHED_VIEW && book.spreads.length > 1) {
+          const moveGroup = document.createElement('div');
+          moveGroup.className = 'sheet-reorder-group';
+
+          const prevBtn = document.createElement('button');
+          prevBtn.className = 'sheet-move-btn';
+          prevBtn.textContent = '‹';
+          prevBtn.title = '前移一页';
+          prevBtn.disabled = idx === 0;
+          prevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (idx > 0) reorderSpreads(idx, idx - 1);
+          });
+
+          const nextBtn = document.createElement('button');
+          nextBtn.className = 'sheet-move-btn';
+          nextBtn.textContent = '›';
+          nextBtn.title = '后移一页';
+          nextBtn.disabled = idx === book.spreads.length - 1;
+          nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (idx < book.spreads.length - 1) reorderSpreads(idx, idx + 1);
+          });
+
+          moveGroup.appendChild(prevBtn);
+          moveGroup.appendChild(nextBtn);
+          meta.appendChild(moveGroup);
+        }
+
+        card.appendChild(wrap);
+        card.appendChild(meta);
+
+        card.addEventListener('click', () => {
+          book.currentIndex = idx;
+          updateChrome();
+          requestRender();
+          scheduleSaveBook(bookKey);
+          closeContactSheet();
+        });
+
+        if (!IS_PUBLISHED_VIEW) {
+          // 桌面端拖拽调整页面顺序
+          card.addEventListener('dragstart', (e) => {
+            draggedSpreadIdx = idx;
+            card.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(idx));
+          });
+          card.addEventListener('dragend', () => {
+            draggedSpreadIdx = null;
+            card.classList.remove('dragging');
+            grid.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+          });
+          card.addEventListener('dragover', (e) => {
+            if (draggedSpreadIdx === null || draggedSpreadIdx === idx) return;
+            e.preventDefault();
+            card.classList.add('drag-over');
+          });
+          card.addEventListener('dragleave', () => {
+            card.classList.remove('drag-over');
+          });
+          card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            card.classList.remove('drag-over');
+            if (draggedSpreadIdx === null || draggedSpreadIdx === idx) return;
+            reorderSpreads(draggedSpreadIdx, idx);
+          });
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function reorderSpreads(fromIdx, toIdx) {
+      const bookKey = state.activeBook;
+      const book = state.books[bookKey];
+      const activeSpread = book.spreads[book.currentIndex];
+
+      const [movedSpread] = book.spreads.splice(fromIdx, 1);
+      book.spreads.splice(toIdx, 0, movedSpread);
+
+      const newActive = book.spreads.indexOf(activeSpread);
+      if (newActive !== -1) book.currentIndex = newActive;
+
+      // 保持 photos 数组顺序一致
+      const photoMap = new Map(book.photos.map(p => [p.id, p]));
+      book.photos = book.spreads.map(s => photoMap.get(s.photoId)).filter(Boolean);
+
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(bookKey);
+      renderContactSheet();
+    }
+
+    function deleteSpreadAt(idx) {
+      const bookKey = state.activeBook;
+      const book = state.books[bookKey];
+      if (book.spreads.length <= 1) return;
+
+      const [removed] = book.spreads.splice(idx, 1);
+      book.photos = book.photos.filter(p => p.id !== removed.photoId);
+      if (book.currentIndex >= book.spreads.length) {
+        book.currentIndex = book.spreads.length - 1;
+      }
+      book.undoStack = [];
+      book.redoStack = [];
+
+      deletePhotoFromDB(removed.photoId);
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(bookKey);
+      renderContactSheet();
+      showToast(`已移除第 ${String(idx + 1).padStart(2, '0')} 页`);
+    }
+
+    /* ==========================================================================
+       11. IndexedDB 本地自动存档（无刷新丢失，安全降级）
+       ========================================================================== */
+    const DB_NAME = 'photo-zine-2026-v1';
+    const DB_VERSION = 1;
+    let dbPromise = null;
+    const saveTimers = { film: null, digital: null };
+
+    function openZineDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve) => {
+        try {
+          if (!window.indexedDB) { resolve(null); return; }
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('books')) db.createObjectStore('books', { keyPath: 'bookKey' });
+            if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+      return dbPromise;
+    }
+
+    function canvasToBlob(canvas, type = 'image/png', quality = 0.92) {
+      return new Promise((resolve) => {
+        try {
+          canvas.toBlob(blob => resolve(blob || null), type, quality);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    function scheduleSaveBook(bookKey) {
+      if (IS_PUBLISHED_VIEW) return;
+      clearTimeout(saveTimers[bookKey]);
+      saveTimers[bookKey] = setTimeout(() => {
+        saveTimers[bookKey] = null;
+        persistBookToDB(bookKey);
+      }, 550);
+    }
+
+    // 页面切后台或关闭前立即落盘，避免丢失最后一步操作
+    function flushPendingSaves() {
+      if (IS_PUBLISHED_VIEW) return;
+      for (const bookKey of ['film', 'digital']) {
+        if (saveTimers[bookKey]) {
+          clearTimeout(saveTimers[bookKey]);
+          saveTimers[bookKey] = null;
+          persistBookToDB(bookKey);
+        }
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushPendingSaves();
+    });
+    window.addEventListener('pagehide', flushPendingSaves);
+
+    async function persistPhotoToDB(bookKey, photo) {
+      const db = await openZineDB();
+      if (!db || !photo) return;
+      try {
+        let blob = photo.blob;
+        if (!blob && photo.img) {
+          if (photo.img instanceof HTMLCanvasElement) {
+            blob = await canvasToBlob(photo.img, 'image/jpeg', 0.9);
+          } else {
+            const c = document.createElement('canvas');
+            c.width = photo.width || photo.img.naturalWidth || photo.img.width || 1;
+            c.height = photo.height || photo.img.naturalHeight || photo.img.height || 1;
+            c.getContext('2d').drawImage(photo.img, 0, 0, c.width, c.height);
+            blob = await canvasToBlob(c, 'image/jpeg', 0.9);
+          }
+          if (blob) photo.blob = blob;
+        }
+        if (!blob) return;
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put({
+          id: photo.id,
+          bookKey,
+          width: photo.width,
+          height: photo.height,
+          blob
+        });
+      } catch {}
+    }
+
+    async function deletePhotoFromDB(photoId) {
+      const db = await openZineDB();
+      if (!db || !photoId) return;
+      try {
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').delete(photoId);
+      } catch {}
+    }
+
+    async function clearBookFromDB(bookKey) {
+      const db = await openZineDB();
+      if (!db) return;
+      try {
+        const tx = db.transaction(['books', 'photos'], 'readwrite');
+        tx.objectStore('books').delete(bookKey);
+        const photoStore = tx.objectStore('photos');
+        const req = photoStore.getAll();
+        req.onsuccess = () => {
+          (req.result || []).forEach(item => {
+            if (item.bookKey === bookKey) photoStore.delete(item.id);
+          });
+        };
+      } catch {}
+    }
+
+    async function persistBookToDB(bookKey) {
+      const db = await openZineDB();
+      if (!db) return;
+      const book = state.books[bookKey];
+      try {
+        // 确保示例图在首次编辑存档时也写入 photos 仓
+        for (const p of book.photos) {
+          if (!p.persisted) {
+            await persistPhotoToDB(bookKey, p);
+            p.persisted = true;
+          }
+        }
+
+        const serializedSpreads = [];
+        for (const sp of book.spreads) {
+          const markerBlob = sp.hasMarker ? await canvasToBlob(sp.markerCanvas, 'image/png') : null;
+          const maskBlob = sp.hasTear ? await canvasToBlob(sp.maskCanvas, 'image/png') : null;
+          serializedSpreads.push({
+            id: sp.id,
+            photoId: sp.photoId,
+            templateId: sp.templateId,
+            hasTear: sp.hasTear,
+            hasMarker: sp.hasMarker,
+            slits: cloneSlits(sp.slits),
+            markerBlob,
+            maskBlob
+          });
+        }
+
+        const tx = db.transaction('books', 'readwrite');
+        tx.objectStore('books').put({
+          bookKey,
+          isDemo: book.isDemo,
+          currentIndex: book.currentIndex,
+          spreads: serializedSpreads
+        });
+      } catch {}
+    }
+
+    function blobToImage(blob) {
+      return new Promise((resolve) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => resolve({ img, url });
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    function dataUrlToImage(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+      });
+    }
+
+    async function loadBookFromPublishedData(bookKey) {
+      if (!PUBLISHED_DATA || !PUBLISHED_DATA.books || !PUBLISHED_DATA.books[bookKey]) return false;
+      const bookRec = PUBLISHED_DATA.books[bookKey];
+      if (!bookRec.spreads || !bookRec.spreads.length) return false;
+
+      const photoMap = new Map();
+      for (const pRec of (bookRec.photos || [])) {
+        if (!pRec.dataUrl) continue;
+        const img = await dataUrlToImage(pRec.dataUrl);
+        if (img) {
+          photoMap.set(pRec.id, {
+            id: pRec.id,
+            img,
+            width: pRec.width || img.naturalWidth,
+            height: pRec.height || img.naturalHeight,
+            blob: null,
+            persisted: true
+          });
+        }
+      }
+
+      const spreads = [];
+      const photos = [];
+      for (const spRec of bookRec.spreads) {
+        const photo = photoMap.get(spRec.photoId);
+        if (!photo) continue;
+        photos.push(photo);
+
+        const template = ALL_TEMPLATES_MAP[spRec.templateId] || pickOffsetTemplate(photo, null, spreads.length);
+        const sp = createSpread(template, [photo], spRec.id);
+        sp.slits = Array.isArray(spRec.slits) ? cloneSlits(spRec.slits) : [];
+        sp.hasTear = !!spRec.hasTear;
+        sp.hasMarker = !!spRec.hasMarker;
+
+        if (spRec.markerDataUrl) {
+          const mImg = await dataUrlToImage(spRec.markerDataUrl);
+          if (mImg) sp.markerCanvas.getContext('2d').drawImage(mImg, 0, 0);
+        }
+        if (spRec.maskDataUrl && sp.hasTear) {
+          const kImg = await dataUrlToImage(spRec.maskDataUrl);
+          if (kImg) {
+            const mctx = sp.maskCanvas.getContext('2d');
+            mctx.clearRect(0, 0, W, H);
+            mctx.drawImage(kImg, 0, 0);
+            refreshMaskCache(sp);
+            rebuildPulpFromMask(sp);
+          }
+        }
+
+        sp.publishedSnapshot = {
+          maskCanvas: sp.hasTear ? cloneCanvas(sp.maskCanvas) : null,
+          markerCanvas: sp.hasMarker ? cloneCanvas(sp.markerCanvas) : null,
+          slits: cloneSlits(sp.slits),
+          hasTear: sp.hasTear,
+          hasMarker: sp.hasMarker
+        };
+
+        spreads.push(sp);
+      }
+
+      if (!spreads.length) return false;
+      const book = state.books[bookKey];
+      book.isDemo = !!bookRec.isDemo;
+      book.photos = photos;
+      book.spreads = spreads;
+      book.currentIndex = 0;
+      book.undoStack = [];
+      book.redoStack = [];
+      return true;
+    }
+
+    async function loadBookFromDB(bookKey) {
+      const db = await openZineDB();
+      if (!db) return false;
+      try {
+        const bookRec = await new Promise((resolve) => {
+          const tx = db.transaction('books', 'readonly');
+          const req = tx.objectStore('books').get(bookKey);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        if (!bookRec || !bookRec.spreads || !bookRec.spreads.length) return false;
+
+        const allPhotos = await new Promise((resolve) => {
+          const tx = db.transaction('photos', 'readonly');
+          const req = tx.objectStore('photos').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+
+        const photoMap = new Map();
+        for (const pRec of allPhotos) {
+          if (pRec.bookKey !== bookKey || !pRec.blob) continue;
+          const loaded = await blobToImage(pRec.blob);
+          if (loaded) {
+            photoMap.set(pRec.id, {
+              id: pRec.id,
+              img: loaded.img,
+              width: pRec.width || loaded.img.naturalWidth,
+              height: pRec.height || loaded.img.naturalHeight,
+              blob: pRec.blob,
+              persisted: true
+            });
+          }
+        }
+
+        const spreads = [];
+        const photos = [];
+        for (const spRec of bookRec.spreads) {
+          const photo = photoMap.get(spRec.photoId);
+          if (!photo) continue;
+          photos.push(photo);
+
+          const template = ALL_TEMPLATES_MAP[spRec.templateId] || pickOffsetTemplate(photo, null, spreads.length);
+          const sp = createSpread(template, [photo], spRec.id);
+          sp.slits = Array.isArray(spRec.slits) ? cloneSlits(spRec.slits) : [];
+          sp.hasTear = !!spRec.hasTear;
+          sp.hasMarker = !!spRec.hasMarker;
+
+          if (spRec.markerBlob) {
+            const loadedMarker = await blobToImage(spRec.markerBlob);
+            if (loadedMarker) {
+              sp.markerCanvas.getContext('2d').drawImage(loadedMarker.img, 0, 0);
+              URL.revokeObjectURL(loadedMarker.url);
+            }
+          }
+          if (spRec.maskBlob && sp.hasTear) {
+            const loadedMask = await blobToImage(spRec.maskBlob);
+            if (loadedMask) {
+              const mctx = sp.maskCanvas.getContext('2d');
+              mctx.clearRect(0, 0, W, H);
+              mctx.drawImage(loadedMask.img, 0, 0);
+              URL.revokeObjectURL(loadedMask.url);
+              refreshMaskCache(sp);
+              rebuildPulpFromMask(sp);
+            }
+          }
+
+          spreads.push(sp);
+        }
+
+        if (!spreads.length) return false;
+        const book = state.books[bookKey];
+        book.isDemo = !!bookRec.isDemo;
+        book.photos = photos;
+        book.spreads = spreads;
+        book.currentIndex = Math.max(0, Math.min(bookRec.currentIndex || 0, spreads.length - 1));
+        book.undoStack = [];
+        book.redoStack = [];
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function handleFileInput(e) {
+      const files = Array.from((e.target && e.target.files) || []);
+      if (files.length) importPhotos(files);
+      if (e.target) e.target.value = '';
+    }
+
+    // 高画质无肌理压缩：超大原图长边等比压至 2200px，避免撑爆缓存与手机内存
+    async function normalizeImportedPhoto(file) {
+      const loaded = await blobToImage(file);
+      if (!loaded) return null;
+      const { img, url } = loaded;
+      const iw = img.naturalWidth || img.width || 1;
+      const ih = img.naturalHeight || img.height || 1;
+      const maxSide = Math.max(iw, ih);
+      const needsResize = maxSide > MAX_IMPORT_SIDE;
+      const needsCompress = file.size > 1.8 * 1024 * 1024;
+
+      if (!needsResize && !needsCompress) {
+        return {
+          id: genId('ph'),
+          img,
+          width: iw,
+          height: ih,
+          blob: file,
+          persisted: false
+        };
+      }
+
+      const scale = needsResize ? (MAX_IMPORT_SIDE / maxSide) : 1;
+      const tw = Math.max(1, Math.round(iw * scale));
+      const th = Math.max(1, Math.round(ih * scale));
+      const c = document.createElement('canvas');
+      c.width = tw;
+      c.height = th;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.fillStyle = PAPER_FRONT;
+      ctx.fillRect(0, 0, tw, th);
+      ctx.drawImage(img, 0, 0, tw, th);
+      URL.revokeObjectURL(url);
+
+      const compressedBlob = await canvasToBlob(c, 'image/jpeg', 0.91);
+      if (!compressedBlob) {
+        return {
+          id: genId('ph'),
+          img: c,
+          width: tw,
+          height: th,
+          blob: null,
+          persisted: false
+        };
+      }
+
+      const compressedLoaded = await blobToImage(compressedBlob);
+      if (!compressedLoaded) return null;
+      return {
+        id: genId('ph'),
+        img: compressedLoaded.img,
+        width: tw,
+        height: th,
+        blob: compressedBlob,
+        persisted: false
+      };
+    }
+
+    async function importPhotos(files) {
+      if (IS_PUBLISHED_VIEW) return;
+      const imgs = files.filter(f => f.type.startsWith('image/'));
+      if (!imgs.length) return;
+
+      const bookKey = state.activeBook;
+      const book = state.books[bookKey];
+      showToast(`正在放入 ${imgs.length} 张照片...`);
+
+      const loaded = (await Promise.all(imgs.map(normalizeImportedPhoto))).filter(Boolean);
+
+      if (!loaded.length) return;
+
+      if (book.isDemo) {
+        await clearBookFromDB(bookKey);
+        book.photos = loaded;
+        book.isDemo = false;
+        buildSpreadsForBook(bookKey);
+        showToast(`已放入「${bookKey === 'film' ? '胶片' : '数码'}」`);
+      } else {
+        // 增量追加新页，完整保留已有撕痕、涂鸦、当前页码与撤销记录
+        appendPhotosAsSpreads(bookKey, loaded);
+        showToast(`已追加 ${loaded.length} 张（共 ${book.spreads.length} 页）`);
+      }
+
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(bookKey);
+      if (contactSheet.classList.contains('open')) renderContactSheet();
+    }
+
+    // 全局拖拽上传（忽略内部索引缩略图拖拽）
+    let dragDepth = 0;
+    const dropOverlay = document.getElementById('drop-overlay');
+    function isFileDrag(e) {
+      return e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+    }
+    window.addEventListener('dragenter', (e) => {
+      if (IS_PUBLISHED_VIEW || !isFileDrag(e)) return;
+      e.preventDefault();
+      dragDepth++;
+      dropOverlay.classList.add('active');
+    });
+    window.addEventListener('dragleave', (e) => {
+      if (IS_PUBLISHED_VIEW || !isFileDrag(e)) return;
+      e.preventDefault();
+      dragDepth--;
+      if (dragDepth <= 0) {
+        dragDepth = 0;
+        dropOverlay.classList.remove('active');
+      }
+    });
+    window.addEventListener('dragover', (e) => {
+      if (IS_PUBLISHED_VIEW || !isFileDrag(e)) return;
+      e.preventDefault();
+    });
+    window.addEventListener('drop', (e) => {
+      if (IS_PUBLISHED_VIEW || !isFileDrag(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      dropOverlay.classList.remove('active');
+      if (e.dataTransfer.files && e.dataTransfer.files.length) {
+        importPhotos(Array.from(e.dataTransfer.files));
+      }
+    });
+
+    // 键盘快捷键：左右翻页 + Ctrl/Cmd+Z 撤销 + Ctrl/Cmd+Shift+Z / Y 重做 + Esc 关闭弹层
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeExportMenu();
+        if (contactSheet.classList.contains('open')) closeContactSheet();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redoLastAction();
+        else undoLastAction();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redoLastAction();
+        return;
+      }
+      if (contactSheet.classList.contains('open')) return;
+      if (e.key === 'ArrowRight') { stepSpread(1); }
+      if (e.key === 'ArrowLeft') { stepSpread(-1); }
+    });
+
+    /* ==========================================================================
+       12. 初始化启动（发布版优先载入内嵌成品；创作版优先恢复 IndexedDB 自动存档）
+       ========================================================================== */
+    async function init() {
+      let filmLoaded = false;
+      let digitalLoaded = false;
+
+      if (IS_PUBLISHED_VIEW) {
+        [filmLoaded, digitalLoaded] = await Promise.all([
+          loadBookFromPublishedData('film'),
+          loadBookFromPublishedData('digital')
+        ]);
+      } else {
+        [filmLoaded, digitalLoaded] = await Promise.all([
+          loadBookFromDB('film'),
+          loadBookFromDB('digital')
+        ]);
+        if (!filmLoaded && PUBLISHED_DATA) filmLoaded = await loadBookFromPublishedData('film');
+        if (!digitalLoaded && PUBLISHED_DATA) digitalLoaded = await loadBookFromPublishedData('digital');
+      }
+
+      if (!filmLoaded) {
+        state.books.film.photos = DEMO_SPECS.film.map(s => {
+          const p = renderProceduralPhoto(s);
+          p.id = genId('ph');
+          return p;
+        });
+        buildSpreadsForBook('film');
+      }
+
+      if (!digitalLoaded) {
+        state.books.digital.photos = DEMO_SPECS.digital.map(s => {
+          const p = renderProceduralPhoto(s);
+          p.id = genId('ph');
+          return p;
+        });
+        buildSpreadsForBook('digital');
+      }
+
+      updateChrome();
+      requestRender();
+      requestAnimationFrame(renderFrame);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
