@@ -1,0 +1,3904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2026 PHOTO ZINE</title>
+  <style>
+    :root {
+      --bg-gallery: #EAE7DF;
+      --paper: #F5F2EB;
+      --ink: #1C1917;
+      --ink-muted: rgba(28, 25, 23, 0.46);
+      --ink-hover: rgba(28, 25, 23, 0.88);
+      --hairline: rgba(28, 25, 23, 0.14);
+      --pink: #D893A2;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-gallery);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* 发布版访客模式：自动隐藏创作编辑控件 */
+    body.published-mode .edit-only {
+      display: none !important;
+    }
+
+    /* 顶部极简细线导航 */
+    .app-header {
+      width: 100%;
+      padding: 14px 24px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 30;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+    }
+
+    .chrome-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 4px 2px;
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: color 0.15s ease, opacity 0.15s ease;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .chrome-btn:hover:not(:disabled) {
+      color: var(--ink-hover);
+    }
+
+    .chrome-btn.active {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .chrome-btn:disabled {
+      opacity: 0.28;
+      cursor: default;
+    }
+
+    .chrome-sep {
+      color: rgba(28, 25, 23, 0.22);
+      font-size: 11px;
+      pointer-events: none;
+    }
+
+    .vol-rename-input {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--ink);
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--ink-hover);
+      outline: none;
+      width: 84px;
+      padding: 2px 0;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* 极简无框专色圆点与方形粗细选择器 */
+    .brush-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 2px;
+    }
+
+    .swatch-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid rgba(28, 25, 23, 0.22);
+      padding: 0;
+      cursor: pointer;
+      background: var(--pink);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .swatch-dot:hover {
+      transform: scale(1.22);
+    }
+
+    .swatch-dot.active {
+      border-color: var(--ink);
+      transform: scale(1.22);
+      box-shadow: 0 0 0 1.5px var(--bg-gallery), 0 0 0 2.5px rgba(28, 25, 23, 0.65);
+    }
+
+    .size-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      margin-left: 2px;
+      padding: 0;
+      background: transparent;
+      border: 1px solid rgba(28, 25, 23, 0.24);
+      border-radius: 2px;
+      cursor: pointer;
+      opacity: 0.72;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .size-toggle:hover {
+      opacity: 1;
+      border-color: rgba(28, 25, 23, 0.55);
+    }
+
+    .size-toggle-dot {
+      display: block;
+      border-radius: 1px;
+      background-color: var(--ink);
+      transition: width 0.15s ease, height 0.15s ease;
+    }
+
+    .export-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    #export-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 146px;
+      background: rgba(245, 242, 235, 0.97);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      padding: 6px 0;
+      box-shadow: 0 12px 30px rgba(28, 25, 23, 0.10);
+      display: none;
+      flex-direction: column;
+      z-index: 60;
+    }
+
+    #export-menu.open {
+      display: flex;
+    }
+
+    .export-item {
+      appearance: none;
+      background: transparent;
+      border: none;
+      text-align: left;
+      padding: 8px 14px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .export-item:hover {
+      background-color: rgba(28, 25, 23, 0.06);
+    }
+
+    .export-divider {
+      height: 1px;
+      background: var(--hairline);
+      margin: 4px 10px;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    /* 主舞台：四周保留充裕留白，支持从画纸外侧拖入起手撕纸 */
+    #stage {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 36px;
+      position: relative;
+      touch-action: none;
+      cursor: none;
+    }
+
+    #spread-frame {
+      position: relative;
+      width: min(86vw, calc((100vh - 138px) * 1.6));
+      aspect-ratio: 16 / 10;
+      max-width: 1280px;
+      background: var(--paper);
+      box-shadow:
+        0 1px 2px rgba(28, 25, 23, 0.06),
+        0 14px 36px rgba(28, 25, 23, 0.08);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+
+    #display-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 底部静谧页码与首次进入微提示 */
+    .app-footer {
+      width: 100%;
+      padding: 4px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 30;
+    }
+
+    #onboarding-hint {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      color: rgba(28, 25, 23, 0.36);
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+      height: 14px;
+      line-height: 14px;
+      text-align: center;
+    }
+
+    #onboarding-hint.hidden {
+      opacity: 0;
+    }
+
+    .spread-counter {
+      appearance: none;
+      background: transparent;
+      border: none;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--ink-muted);
+      cursor: pointer;
+      padding: 4px 10px;
+      transition: color 0.15s ease;
+    }
+
+    .spread-counter:hover {
+      color: var(--ink);
+    }
+
+    /* 自定义极简光标 */
+    #custom-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 90;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    #custom-cursor.visible {
+      opacity: 1;
+    }
+
+    .cursor-marker {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background-color: rgba(216, 147, 162, 0.78);
+      border: 1px solid rgba(199, 126, 143, 0.72);
+      transition: width 0.12s ease, height 0.12s ease, background-color 0.12s ease;
+    }
+
+    .cursor-tear {
+      width: 18px;
+      height: 18px;
+      position: relative;
+    }
+
+    .cursor-tear::before,
+    .cursor-tear::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      background: rgba(28, 25, 23, 0.72);
+      transform: translate(-50%, -50%);
+    }
+
+    .cursor-tear::before {
+      width: 14px;
+      height: 1px;
+    }
+
+    .cursor-tear::after {
+      width: 1px;
+      height: 14px;
+    }
+
+    /* 极简缩略索引页 */
+    #contact-sheet {
+      position: fixed;
+      inset: 0;
+      background: rgba(234, 231, 223, 0.96);
+      backdrop-filter: blur(10px);
+      z-index: 70;
+      display: none;
+      flex-direction: column;
+      padding: 20px 28px 28px;
+    }
+
+    #contact-sheet.open {
+      display: flex;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
+    }
+
+    .sheet-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sheet-title {
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      font-weight: 500;
+    }
+
+    .sheet-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+    }
+
+    .sheet-zine-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: rgba(28, 25, 23, 0.48);
+      cursor: text;
+      border-bottom: 1px dashed transparent;
+      padding-bottom: 1px;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .sheet-zine-title:hover {
+      color: rgba(28, 25, 23, 0.85);
+      border-bottom-color: rgba(28, 25, 23, 0.3);
+    }
+
+    .sheet-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #sheet-hint {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      padding: 10px 0 14px;
+      flex-shrink: 0;
+    }
+
+    #sheet-grid {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 20px;
+      align-content: start;
+      padding-bottom: 24px;
+    }
+
+    .sheet-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .sheet-card.dragging {
+      opacity: 0.4;
+    }
+
+    .sheet-card.drag-over .sheet-thumb-wrap {
+      outline: 2px solid var(--pink);
+      outline-offset: 2px;
+    }
+
+    .sheet-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: 2px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(28, 25, 23, 0.06);
+    }
+
+    .sheet-card.current .sheet-thumb-wrap {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+
+    .sheet-thumb-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .sheet-card-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      letter-spacing: 0.12em;
+    }
+
+    .sheet-card-btns {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .sheet-mini-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      color: var(--ink-muted);
+      font-size: 11px;
+      padding: 1px 5px;
+      cursor: pointer;
+      transition: color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .sheet-mini-btn:hover {
+      color: var(--ink);
+      border-color: var(--hairline);
+    }
+
+    /* 拖拽导入遮罩 */
+    #drop-overlay {
+      position: fixed;
+      inset: 14px;
+      border: 1.5px dashed rgba(28, 25, 23, 0.35);
+      border-radius: 8px;
+      background: rgba(234, 231, 223, 0.88);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      pointer-events: none;
+    }
+
+    #drop-overlay.active {
+      display: flex;
+    }
+
+    #drop-label {
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      color: var(--ink);
+    }
+
+    /* 轻提示 Toast */
+    #toast {
+      position: fixed;
+      top: 54px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(28, 25, 23, 0.86);
+      color: #F5F2EB;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      padding: 7px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 720px) {
+      .app-header {
+        padding: 10px 14px 4px;
+      }
+      #stage {
+        padding: 12px 16px;
+        cursor: auto;
+      }
+      #spread-frame {
+        width: min(92vw, calc((100vh - 156px) * 1.6));
+      }
+      #custom-cursor {
+        display: none !important;
+      }
+      #contact-sheet {
+        padding: 14px 16px 20px;
+      }
+      #sheet-grid {
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+        gap: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部四角极简细线导航（画布外，零多余装饰） -->
+  <header class="app-header">
+    <div class="nav-left">
+      <button id="vol-film" class="chrome-btn active" onclick="switchBook('film')" ondblclick="startRenameBook('film', event)" title="双击可自定义卷名">胶片</button>
+      <span class="chrome-sep">/</span>
+      <button id="vol-digital" class="chrome-btn" onclick="switchBook('digital')" ondblclick="startRenameBook('digital', event)" title="双击可自定义卷名">数码</button>
+    </div>
+
+    <div class="nav-right">
+      <div class="brush-controls" aria-label="画笔颜色与粗细">
+        <button class="swatch-dot active" data-color="rose" style="background:#D893A2" title="干枯玫瑰粉" onclick="setBrushColor('rose')"></button>
+        <button class="swatch-dot" data-color="charcoal" style="background:#292524" title="暖炭黑" onclick="setBrushColor('charcoal')"></button>
+        <button class="swatch-dot" data-color="brick" style="background:#9A4B3E" title="暗砖红" onclick="setBrushColor('brick')"></button>
+        <button class="swatch-dot" data-color="paper" style="background:#F5F2EB" title="哑光纸白（遮盖）" onclick="setBrushColor('paper')"></button>
+        <button id="btn-brush-size" class="size-toggle" title="切换画笔粗细（粗/细）" onclick="toggleBrushSize()">
+          <span id="brush-size-dot" class="size-toggle-dot" style="width:8px;height:8px;"></span>
+        </button>
+      </div>
+      <span class="chrome-sep">·</span>
+      <button id="btn-sound" class="chrome-btn active" onclick="toggleSound()" title="切换物理纸张与画笔音效">声</button>
+      <span class="chrome-sep">·</span>
+      <button class="chrome-btn" onclick="openContactSheet()">索引</button>
+      <span class="chrome-sep edit-only">·</span>
+      <label class="chrome-btn edit-only">
+        放入照片
+        <input id="file-input" type="file" accept="image/*,.html,text/html" multiple class="hidden-input" onchange="handleFileInput(event)" />
+      </label>
+      <span class="chrome-sep edit-only">·</span>
+      <button class="chrome-btn edit-only" onclick="randomizeCurrentSpreadLayout()" title="完全随机艺术构图">构图</button>
+      <span class="chrome-sep edit-only">·</span>
+      <button class="chrome-btn edit-only" onclick="toggleCurrentDiptych()" title="与相邻照片双图并置或切换双拼构图">双拼</button>
+      <span class="chrome-sep">·</span>
+      <button id="btn-undo" class="chrome-btn" onclick="undoLastAction()" disabled>撤销</button>
+      <span class="chrome-sep edit-only">·</span>
+      <button id="btn-redo" class="chrome-btn edit-only" onclick="redoLastAction()" disabled>重做</button>
+      <span class="chrome-sep">·</span>
+      <button class="chrome-btn" onclick="resetCurrentSpread()">复原</button>
+      <span class="chrome-sep">·</span>
+      <div class="export-wrap">
+        <button id="btn-export" class="chrome-btn" onclick="toggleExportMenu(event)">导出</button>
+        <div id="export-menu">
+          <button class="export-item" onclick="exportSpreadPNG()">当前页 PNG</button>
+          <button class="export-item" onclick="exportBookPDF()">整本 PDF</button>
+          <div class="export-divider edit-only"></div>
+          <button class="export-item edit-only" onclick="exportPublishedHTML()">发布网页 HTML</button>
+          <button class="export-item edit-only" onclick="exportSeparatedZIP()">分离图片 ZIP</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 纯二维连续跨页画布（页内严格零文字） -->
+  <main id="stage">
+    <div id="spread-frame">
+      <canvas id="display-canvas"></canvas>
+    </div>
+  </main>
+
+  <!-- 底部居中静谧页码与首次微提示 -->
+  <footer class="app-footer">
+    <div id="onboarding-hint">纸外拖入撕纸 · 纸内涂鸦 · 轻点翻页</div>
+    <button id="spread-counter" onclick="openContactSheet()" class="spread-counter">01 / 06</button>
+  </footer>
+
+  <!-- 极简缩略索引页 -->
+  <section id="contact-sheet" aria-label="索引页">
+    <div class="sheet-header">
+      <div class="sheet-title-group">
+        <span id="sheet-title" class="sheet-title">胶片</span>
+        <span id="sheet-count" class="sheet-count">06</span>
+        <span class="chrome-sep">·</span>
+        <span id="sheet-zine-title" class="sheet-zine-title" ondblclick="startRenameZineTitle(event)" title="双击修改作品集标题">2026 PHOTO ZINE</span>
+      </div>
+      <div class="sheet-actions">
+        <button class="chrome-btn edit-only" onclick="insertBlankPageAfterCurrent()">+ 空白扉页</button>
+        <span class="chrome-sep edit-only">·</span>
+        <button id="btn-clear-book" class="chrome-btn edit-only" onclick="handleClearBookClick()">清空重置</button>
+        <span class="chrome-sep edit-only">·</span>
+        <button class="chrome-btn" onclick="closeContactSheet()">关闭</button>
+      </div>
+    </div>
+    <div id="sheet-hint">拖拽或点按箭头调整顺序 · 单击跳转 · 双击卷名或标题可改名</div>
+    <div id="sheet-grid"></div>
+  </section>
+
+  <!-- 拖拽导入提示遮罩 -->
+  <div id="drop-overlay">
+    <div id="drop-label">松开以放入「胶片」或提取旧版 HTML 照片</div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast"></div>
+
+  <!-- 自定义光标 -->
+  <div id="custom-cursor">
+    <div id="cursor-inner" class="cursor-marker"></div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. 核心常量、状态与 DOM 引用
+       ========================================================================== */
+    const W = 1280;
+    const H = 800;
+    const PAPER_FRONT = '#F5F2EB';
+    const PULP_COLOR = '#F9F7F2';
+    const PULP_EDGE_SUBTLE = '#ECE8DF';
+    const PULP_RIM_HAIRLINE = 'rgba(28, 25, 23, 0.14)';
+
+    // 克制的独立印刷专色画笔库（默认干枯玫瑰粉 + 暖炭黑 / 暗砖红 / 哑光纸白遮盖液）
+    const BRUSH_PALETTES = {
+      rose:     { name: '干枯玫瑰粉', colors: ['#D893A2', '#CF8797', '#E0A3B0', '#C77E8F', '#DC99A8'], cursor: 'rgba(216, 147, 162, 0.78)', border: 'rgba(199, 126, 143, 0.72)' },
+      charcoal: { name: '暖炭黑',     colors: ['#2B2725', '#1F1C1A', '#363230', '#181614', '#302C2A'], cursor: 'rgba(41, 37, 36, 0.78)',   border: 'rgba(28, 25, 23, 0.85)' },
+      brick:    { name: '暗砖红',     colors: ['#9A4B3E', '#8C4135', '#A75648', '#7D372C', '#9F4F42'], cursor: 'rgba(154, 75, 62, 0.78)',  border: 'rgba(125, 55, 44, 0.75)' },
+      paper:    { name: '哑光纸白',   colors: ['#F5F2EB', '#F7F4EE', '#EFECE4', '#FAF8F3', '#F2EFE8'], cursor: 'rgba(245, 242, 235, 0.92)', border: 'rgba(28, 25, 23, 0.42)' }
+    };
+    const BRUSH_SIZES = {
+      broad: { radius: 10.6, cursorPx: 11, dotPx: 8 },
+      fine:  { radius: 5.2,  cursorPx: 7,  dotPx: 5 }
+    };
+
+    const SLIT_GRAB_RADIUS = 14;
+    const MAX_UNDO_STEPS = 40;
+    const MAX_IMPORT_SIDE = 2200;
+
+    // 检测是否为已发布网页（追加 ?edit=1 可重新开启编辑）
+    const PUBLISHED_DATA = window.__ZINE_PUBLISHED_DATA__ || null;
+    const FORCE_EDIT_MODE = new URLSearchParams(window.location.search).get('edit') === '1';
+    const IS_PUBLISHED_VIEW = Boolean(PUBLISHED_DATA) && !FORCE_EDIT_MODE;
+    if (IS_PUBLISHED_VIEW) {
+      document.body.classList.add('published-mode');
+    }
+
+    const stage = document.getElementById('stage');
+    const spreadFrame = document.getElementById('spread-frame');
+    const displayCanvas = document.getElementById('display-canvas');
+    displayCanvas.width = W;
+    displayCanvas.height = H;
+    const displayCtx = displayCanvas.getContext('2d');
+
+    const contactSheet = document.getElementById('contact-sheet');
+    const sheetGrid = document.getElementById('sheet-grid');
+    const exportMenu = document.getElementById('export-menu');
+    const dropOverlay = document.getElementById('drop-overlay');
+    const toastEl = document.getElementById('toast');
+    const customCursor = document.getElementById('custom-cursor');
+    const cursorInner = document.getElementById('cursor-inner');
+    const btnUndo = document.getElementById('btn-undo');
+    const btnRedo = document.getElementById('btn-redo');
+
+    const state = {
+      activeBook: 'film',
+      needsRender: true,
+      brushColor: 'rose',
+      brushSize: 'broad',
+      soundEnabled: true,
+      meta: {
+        title: '2026 PHOTO ZINE',
+        bookNames: { film: '胶片', digital: '数码' }
+      },
+      books: {
+        film: { isDemo: true, photos: [], spreads: [], currentIndex: 0, undoStack: [], redoStack: [] },
+        digital: { isDemo: true, photos: [], spreads: [], currentIndex: 0, undoStack: [], redoStack: [] }
+      }
+    };
+
+    let idCounter = 1;
+    function genId(prefix) {
+      return `${prefix}_${Date.now().toString(36)}_${(idCounter++).toString(36)}`;
+    }
+
+    function round3(n) {
+      return Math.round(n * 1000) / 1000;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    function requestRender() {
+      state.needsRender = true;
+    }
+
+    /* ==========================================================================
+       2. 噪声工具、程序化棉质纸张肌理 & 纯 Web Audio 物理音效合成器
+       ========================================================================== */
+    function hash1D(n) {
+      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+
+    function smoothNoise1D(x) {
+      const i = Math.floor(x);
+      const f = x - i;
+      const u = f * f * (3 - 2 * f);
+      return hash1D(i) * (1 - u) + hash1D(i + 1) * u;
+    }
+
+    function fbm1D(x, seed = 0) {
+      let val = 0;
+      let amp = 0.5;
+      let freq = 1;
+      for (let i = 0; i < 4; i++) {
+        val += amp * (smoothNoise1D(x * freq + seed * 17.3 + i * 31.7) * 2 - 1);
+        freq *= 2.05;
+        amp *= 0.5;
+      }
+      return val;
+    }
+
+    // 程序化艺术纸纤维平铺纹理（用于照片油墨正片叠底融合）
+    const paperGrainCanvas = document.createElement('canvas');
+    paperGrainCanvas.width = 256;
+    paperGrainCanvas.height = 256;
+    (function buildPaperGrainTile() {
+      const gctx = paperGrainCanvas.getContext('2d');
+      const img = gctx.createImageData(256, 256);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const n = 236 + Math.floor(Math.random() * 19);
+        d[i] = n;
+        d[i + 1] = n - 1;
+        d[i + 2] = n - 4;
+        d[i + 3] = 255;
+      }
+      gctx.putImageData(img, 0, 0);
+      gctx.strokeStyle = 'rgba(130, 122, 110, 0.14)';
+      gctx.lineWidth = 0.7;
+      for (let i = 0; i < 90; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const ang = Math.random() * Math.PI * 2;
+        const len = 3 + Math.random() * 7;
+        gctx.beginPath();
+        gctx.moveTo(x, y);
+        gctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+        gctx.stroke();
+      }
+    })();
+
+    const ZineAudio = {
+      ctx: null,
+      noiseBuf: null,
+      lastTearAt: 0,
+      lastBrushAt: 0,
+      ensure() {
+        if (!state.soundEnabled) return null;
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            this.ctx = new AC();
+            const len = this.ctx.sampleRate * 2;
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < len; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.997 * b0 + white * 0.029;
+              b1 = 0.985 * b1 + white * 0.032;
+              b2 = 0.950 * b2 + white * 0.048;
+              data[i] = (b0 + b1 + b2 + white * 0.35) * 0.45;
+            }
+            this.noiseBuf = buf;
+          }
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          return this.ctx;
+        } catch {
+          return null;
+        }
+      },
+      playFlip() {
+        const ctx = this.ensure();
+        if (!ctx || !this.noiseBuf) return;
+        try {
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(900, now);
+          filter.frequency.exponentialRampToValueAtTime(2100, now + 0.085);
+          filter.Q.value = 1.1;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.055, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now, Math.random() * 1.4, 0.13);
+        } catch {}
+      },
+      playTearStep(speed) {
+        const nowMs = performance.now();
+        if (nowMs - this.lastTearAt < 46) return;
+        this.lastTearAt = nowMs;
+        const ctx = this.ensure();
+        if (!ctx || !this.noiseBuf) return;
+        try {
+          const now = ctx.currentTime;
+          const norm = Math.min(1, Math.max(0.15, speed / 26));
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1400 + norm * 1800 + Math.random() * 350, now);
+          filter.Q.value = 2.4;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.045 + norm * 0.055, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.068);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now, Math.random() * 1.5, 0.08);
+        } catch {}
+      },
+      playTearSever() {
+        const ctx = this.ensure();
+        if (!ctx || !this.noiseBuf) return;
+        try {
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.setValueAtTime(1600, now);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now, Math.random() * 1.3, 0.16);
+        } catch {}
+      },
+      playBrushStep(speed) {
+        const nowMs = performance.now();
+        if (nowMs - this.lastBrushAt < 58) return;
+        this.lastBrushAt = nowMs;
+        const ctx = this.ensure();
+        if (!ctx || !this.noiseBuf) return;
+        try {
+          const now = ctx.currentTime;
+          const norm = Math.min(1, Math.max(0.1, speed / 30));
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(680 + norm * 720, now);
+          filter.Q.value = 1.6;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.016 + norm * 0.022, now + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now, Math.random() * 1.5, 0.085);
+        } catch {}
+      }
+    };
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      updateChrome();
+      if (state.soundEnabled) ZineAudio.playFlip();
+      showToast(state.soundEnabled ? '已开启纸张与画笔音效' : '已静音');
+    }
+
+    function setBrushColor(colorKey) {
+      if (!BRUSH_PALETTES[colorKey]) return;
+      state.brushColor = colorKey;
+      updateBrushUI();
+    }
+
+    function toggleBrushSize() {
+      state.brushSize = state.brushSize === 'broad' ? 'fine' : 'broad';
+      updateBrushUI();
+      showToast(state.brushSize === 'broad' ? '画笔 · 粗刷' : '画笔 · 细笔');
+    }
+
+    function updateBrushUI() {
+      document.querySelectorAll('.swatch-dot').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.color === state.brushColor);
+      });
+      const sizeConf = BRUSH_SIZES[state.brushSize] || BRUSH_SIZES.broad;
+      const dot = document.getElementById('brush-size-dot');
+      if (dot) {
+        dot.style.width = `${sizeConf.dotPx}px`;
+        dot.style.height = `${sizeConf.dotPx}px`;
+      }
+      syncCursorMarkerStyle();
+    }
+
+    function syncCursorMarkerStyle() {
+      if (!cursorInner.classList.contains('cursor-marker')) return;
+      const pal = BRUSH_PALETTES[state.brushColor] || BRUSH_PALETTES.rose;
+      const sizeConf = BRUSH_SIZES[state.brushSize] || BRUSH_SIZES.broad;
+      cursorInner.style.width = `${sizeConf.cursorPx}px`;
+      cursorInner.style.height = `${sizeConf.cursorPx}px`;
+      cursorInner.style.backgroundColor = pal.cursor;
+      cursorInner.style.borderColor = pal.border;
+    }
+
+    function dismissOnboardingHint() {
+      const hint = document.getElementById('onboarding-hint');
+      if (!hint || hint.classList.contains('hidden')) return;
+      hint.classList.add('hidden');
+      try { localStorage.setItem('zine_hint_seen_v1', '1'); } catch {}
+    }
+
+    function initOnboardingHint() {
+      const hint = document.getElementById('onboarding-hint');
+      if (!hint) return;
+      try {
+        if (!IS_PUBLISHED_VIEW && localStorage.getItem('zine_hint_seen_v1') === '1') {
+          hint.classList.add('hidden');
+        }
+      } catch {}
+    }
+
+    /* ==========================================================================
+       3. 程序化独立艺术摄影示例（零外链，首次打开即具备画廊质感）
+       ========================================================================== */
+    const DEMO_SPECS = {
+      film: [
+        { w: 1200, h: 800,  kind: 'sunwall',  p: ['#D6C7B2', '#8E7761', '#3E3229', '#EDE4D6'] },
+        { w: 840,  h: 1120, kind: 'window',   p: ['#C8C4BC', '#6F6D68', '#262422', '#EFECE5'] },
+        { w: 1200, h: 800,  kind: 'horizon',  p: ['#D8CFC5', '#A99C8E', '#5B5149', '#EFEBE3'] },
+        { w: 960,  h: 960,  kind: 'arch',     p: ['#CFC6B9', '#948272', '#3B332C', '#E6DFD5'] },
+        { w: 840,  h: 1120, kind: 'shadow',   p: ['#DFD5C7', '#A48D79', '#312923', '#F0EAE0'] },
+        { w: 1200, h: 800,  kind: 'coast',    p: ['#C9CFD1', '#8F9A9D', '#3E484C', '#E7ECEB'] }
+      ],
+      digital: [
+        { w: 1200, h: 800,  kind: 'monolith', p: ['#D1D3D4', '#7C8287', '#202326', '#ECEDEE'] },
+        { w: 840,  h: 1120, kind: 'grid',     p: ['#C9CDD1', '#777F86', '#23282D', '#E6E9EC'] },
+        { w: 1200, h: 800,  kind: 'mist',     p: ['#D5D9DC', '#9CA5AC', '#404950', '#EDF0F2'] },
+        { w: 960,  h: 960,  kind: 'eclipse',  p: ['#C8C5BE', '#767168', '#1F1D1A', '#E7E4DD'] },
+        { w: 840,  h: 1120, kind: 'stairs',   p: ['#D2D0CB', '#8A867E', '#2A2825', '#ECEAE5'] },
+        { w: 1200, h: 800,  kind: 'glass',    p: ['#CBD3D8', '#788994', '#263138', '#E9EFF2'] }
+      ]
+    };
+
+    function renderProceduralPhoto(spec) {
+      const c = document.createElement('canvas');
+      c.width = spec.w;
+      c.height = spec.h;
+      const ctx = c.getContext('2d');
+      const [c0, c1, c2, c3] = spec.p;
+      const cw = spec.w;
+      const ch = spec.h;
+
+      const bg = ctx.createLinearGradient(0, 0, cw * 0.85, ch);
+      bg.addColorStop(0, c3);
+      bg.addColorStop(0.55, c0);
+      bg.addColorStop(1, c1);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, cw, ch);
+
+      ctx.save();
+      if (spec.kind === 'sunwall') {
+        ctx.fillStyle = c2;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.moveTo(0, ch * 0.62);
+        ctx.lineTo(cw * 0.54, ch * 0.28);
+        ctx.lineTo(cw, ch * 0.44);
+        ctx.lineTo(cw, ch);
+        ctx.lineTo(0, ch);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = c3;
+        ctx.globalAlpha = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(cw * 0.16, 0);
+        ctx.lineTo(cw * 0.46, 0);
+        ctx.lineTo(cw * 0.22, ch);
+        ctx.lineTo(0, ch);
+        ctx.closePath();
+        ctx.fill();
+      } else if (spec.kind === 'window') {
+        ctx.fillStyle = c2;
+        ctx.globalAlpha = 0.8;
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.globalAlpha = 0.92;
+        ctx.fillStyle = c3;
+        ctx.fillRect(cw * 0.18, ch * 0.14, cw * 0.64, ch * 0.58);
+        ctx.fillStyle = c1;
+        ctx.globalAlpha = 0.42;
+        ctx.fillRect(cw * 0.18, ch * 0.46, cw * 0.64, ch * 0.26);
+        ctx.fillStyle = c2;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(cw * 0.49, ch * 0.14, cw * 0.02, ch * 0.58);
+        ctx.fillRect(cw * 0.18, ch * 0.42, cw * 0.64, ch * 0.018);
+      } else if (spec.kind === 'horizon' || spec.kind === 'coast' || spec.kind === 'mist') {
+        ctx.fillStyle = c1;
+        ctx.globalAlpha = 0.78;
+        ctx.fillRect(0, ch * 0.58, cw, ch * 0.42);
+        ctx.fillStyle = c2;
+        ctx.globalAlpha = 0.5;
+        ctx.fillRect(0, ch * 0.575, cw, ch * 0.015);
+        ctx.fillStyle = c3;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.arc(cw * 0.72, ch * 0.34, Math.min(cw, ch) * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (spec.kind === 'arch') {
+        ctx.fillStyle = c2;
+        ctx.globalAlpha = 0.82;
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.fillStyle = c3;
+        ctx.globalAlpha = 0.94;
+        ctx.beginPath();
+        ctx.arc(cw * 0.5, ch * 0.46, cw * 0.28, Math.PI, 0);
+        ctx.lineTo(cw * 0.78, ch * 0.88);
+        ctx.lineTo(cw * 0.22, ch * 0.88);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = c1;
+        ctx.globalAlpha = 0.45;
+        ctx.beginPath();
+        ctx.moveTo(cw * 0.22, ch * 0.88);
+        ctx.lineTo(cw * 0.68, ch * 0.46);
+        ctx.lineTo(cw * 0.78, ch * 0.88);
+        ctx.closePath();
+        ctx.fill();
+      } else if (spec.kind === 'shadow' || spec.kind === 'stairs') {
+        ctx.fillStyle = c2;
+        ctx.globalAlpha = 0.66;
+        for (let i = 0; i < 6; i++) {
+          ctx.fillRect(cw * (0.08 + i * 0.14), ch * (0.18 + i * 0.11), cw * 0.9, ch * 0.12);
+        }
+      } else if (spec.kind === 'monolith' || spec.kind === 'glass') {
+        ctx.fillStyle = c2;
+        ctx.globalAlpha = 0.84;
+        ctx.fillRect(cw * 0.22, ch * 0.14, cw * 0.32, ch * 0.86);
+        ctx.fillStyle = c1;
+        ctx.globalAlpha = 0.72;
+        ctx.fillRect(cw * 0.54, ch * 0.26, cw * 0.24, ch * 0.74);
+        ctx.fillStyle = c3;
+        ctx.globalAlpha = 0.35;
+        ctx.fillRect(cw * 0.26, ch * 0.18, cw * 0.04, ch * 0.82);
+      } else if (spec.kind === 'grid') {
+        ctx.strokeStyle = c2;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 4;
+        for (let x = cw * 0.14; x < cw; x += cw * 0.18) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, ch);
+          ctx.stroke();
+        }
+        for (let y = ch * 0.12; y < ch; y += ch * 0.15) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(cw, y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = c2;
+        ctx.globalAlpha = 0.32;
+        ctx.fillRect(cw * 0.32, ch * 0.27, cw * 0.36, ch * 0.45);
+      } else {
+        ctx.fillStyle = c2;
+        ctx.globalAlpha = 0.82;
+        ctx.beginPath();
+        ctx.arc(cw * 0.52, ch * 0.48, cw * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = c3;
+        ctx.globalAlpha = 0.65;
+        ctx.beginPath();
+        ctx.arc(cw * 0.45, ch * 0.44, cw * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 细腻胶片颗粒
+      ctx.save();
+      ctx.globalAlpha = 0.08;
+      for (let i = 0; i < 1600; i++) {
+        const gx = Math.random() * cw;
+        const gy = Math.random() * ch;
+        ctx.fillStyle = i % 2 === 0 ? '#1C1917' : '#FFFFFF';
+        ctx.fillRect(gx, gy, 2, 2);
+      }
+      ctx.restore();
+
+      return { id: genId('ph'), img: c, width: cw, height: ch, blob: null, persisted: false };
+    }
+
+    /* ==========================================================================
+       4. 独立摄影书排版模板（留白 / 出血 / 随机实验构图 / 双图并置 / 纯白扉页）
+       ========================================================================== */
+    const LAYOUT_TEMPLATES = {
+      landscape: [
+        { id: 'l-center',   boxes: [{ x: 0.11, y: 0.11, w: 0.78, h: 0.78, ax: 0.5, ay: 0.5 }] },
+        { id: 'l-offset-r', boxes: [{ x: 0.20, y: 0.13, w: 0.72, h: 0.74, ax: 0.5, ay: 0.5 }] },
+        { id: 'l-bleed',    boxes: [{ x: 0, y: 0, w: 1, h: 1, fit: 'cover', fx: 0.5, fy: 0.5 }] },
+        { id: 'l-bleed-l',  boxes: [{ x: 0, y: 0, w: 0.68, h: 1, fit: 'cover', fx: 0.5, fy: 0.5 }] },
+        { id: 'l-island',   boxes: [{ x: 0.24, y: 0.24, w: 0.52, h: 0.52, ax: 0.5, ay: 0.5 }] },
+        { id: 'l-echo',     boxes: [{ x: 0.07, y: 0.12, w: 0.56, h: 0.76, ax: 0.5, ay: 0.5 }, { x: 0.68, y: 0.34, w: 0.24, h: 0.36, fit: 'cover', fx: 0.66, fy: 0.42 }] }
+      ],
+      portrait: [
+        { id: 'p-right',    boxes: [{ x: 0.44, y: 0.09, w: 0.46, h: 0.82, ax: 0.5, ay: 0.5 }] },
+        { id: 'p-left',     boxes: [{ x: 0.10, y: 0.09, w: 0.46, h: 0.82, ax: 0.5, ay: 0.5 }] },
+        { id: 'p-center',   boxes: [{ x: 0.25, y: 0.08, w: 0.50, h: 0.84, ax: 0.5, ay: 0.5 }] },
+        { id: 'p-bleed-r',  boxes: [{ x: 0.44, y: 0, w: 0.56, h: 1, fit: 'cover', fx: 0.5, fy: 0.5 }] },
+        { id: 'p-bleed',    boxes: [{ x: 0, y: 0, w: 1, h: 1, fit: 'cover', fx: 0.5, fy: 0.5 }] },
+        { id: 'p-echo',     boxes: [{ x: 0.08, y: 0.09, w: 0.44, h: 0.82, ax: 0.5, ay: 0.5 }, { x: 0.60, y: 0.44, w: 0.30, h: 0.38, fit: 'cover', fx: 0.5, fy: 0.35 }] }
+      ],
+      square: [
+        { id: 's-center',   boxes: [{ x: 0.20, y: 0.10, w: 0.60, h: 0.80, ax: 0.5, ay: 0.5 }] },
+        { id: 's-right',    boxes: [{ x: 0.38, y: 0.12, w: 0.52, h: 0.76, ax: 0.5, ay: 0.5 }] },
+        { id: 's-bleed',    boxes: [{ x: 0, y: 0, w: 1, h: 1, fit: 'cover', fx: 0.5, fy: 0.5 }] },
+        { id: 's-island',   boxes: [{ x: 0.30, y: 0.22, w: 0.40, h: 0.56, ax: 0.5, ay: 0.5 }] },
+        { id: 's-echo',     boxes: [{ x: 0.09, y: 0.14, w: 0.46, h: 0.72, ax: 0.5, ay: 0.5 }, { x: 0.62, y: 0.22, w: 0.28, h: 0.44, fit: 'cover', fx: 0.55, fy: 0.5 }] }
+      ]
+    };
+
+    const ALL_TEMPLATES_MAP = {};
+    Object.values(LAYOUT_TEMPLATES).forEach(list => {
+      list.forEach(t => { ALL_TEMPLATES_MAP[t.id] = t; });
+    });
+
+    const DIPTYCH_TEMPLATES = [
+      { id: 'dip-split',    boxes: [{ x: 0.06, y: 0.14, w: 0.41, h: 0.72, ax: 0.5, ay: 0.5 }, { x: 0.53, y: 0.14, w: 0.41, h: 0.72, ax: 0.5, ay: 0.5 }] },
+      { id: 'dip-bleed-l',  boxes: [{ x: 0, y: 0, w: 0.48, h: 1, fit: 'cover', fx: 0.5, fy: 0.5 }, { x: 0.58, y: 0.18, w: 0.34, h: 0.64, ax: 0.5, ay: 0.5 }] },
+      { id: 'dip-bleed-r',  boxes: [{ x: 0.08, y: 0.18, w: 0.34, h: 0.64, ax: 0.5, ay: 0.5 }, { x: 0.52, y: 0, w: 0.48, h: 1, fit: 'cover', fx: 0.5, fy: 0.5 }] },
+      { id: 'dip-stagger',  boxes: [{ x: 0.07, y: 0.09, w: 0.40, h: 0.56, ax: 0.5, ay: 0.5 }, { x: 0.52, y: 0.34, w: 0.41, h: 0.56, ax: 0.5, ay: 0.5 }] },
+      { id: 'dip-cinema',   boxes: [{ x: 0, y: 0.14, w: 0.54, h: 0.72, fit: 'cover', fx: 0.5, fy: 0.5 }, { x: 0.60, y: 0.28, w: 0.32, h: 0.44, ax: 0.5, ay: 0.5, rot: 2.4 }] }
+    ];
+    DIPTYCH_TEMPLATES.forEach(t => { ALL_TEMPLATES_MAP[t.id] = t; });
+    ALL_TEMPLATES_MAP.blank = { id: 'blank', boxes: [] };
+
+    function getOrientationKey(photo) {
+      if (!photo) return 'landscape';
+      const r = photo.width / Math.max(1, photo.height);
+      if (r > 1.15) return 'landscape';
+      if (r < 0.88) return 'portrait';
+      return 'square';
+    }
+
+    function pickOffsetTemplate(photo, prevId, index = 0) {
+      const orient = getOrientationKey(photo);
+      const pool = LAYOUT_TEMPLATES[orient] || LAYOUT_TEMPLATES.landscape;
+      const basePool = pool.slice(0, Math.min(3, pool.length));
+      let tpl = basePool[index % basePool.length];
+      if (tpl.id === prevId && basePool.length > 1) {
+        tpl = basePool[(index + 1) % basePool.length];
+      }
+      return tpl;
+    }
+
+    function resolveTemplate(templateId, photo, fallbackIndex = 0) {
+      if (templateId === 'blank' || !photo) {
+        return ALL_TEMPLATES_MAP.blank;
+      }
+      if (templateId && ALL_TEMPLATES_MAP[templateId]) {
+        return ALL_TEMPLATES_MAP[templateId];
+      }
+      if (typeof templateId === 'string' && templateId.startsWith('rnd:')) {
+        try {
+          const boxes = JSON.parse(templateId.slice(4));
+          if (Array.isArray(boxes) && boxes.length) {
+            return { id: templateId, boxes };
+          }
+        } catch {}
+      }
+      return pickOffsetTemplate(photo, null, fallbackIndex);
+    }
+
+    function generateRandomArtTemplate() {
+      const r = (min, max) => round3(min + Math.random() * (max - min));
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const style = pick([
+        'fullBleed', 'edgeBleed', 'island', 'cinematicSlice',
+        'echoPair', 'tiltPrint', 'rhythmSlices', 'cornerAnchor', 'asymmetricContain'
+      ]);
+      let boxes = [];
+      let label = '';
+
+      if (style === 'fullBleed') {
+        label = '满幅裁切';
+        boxes = [{ x: 0, y: 0, w: 1, h: 1, fit: 'cover', fx: r(0.15, 0.85), fy: r(0.15, 0.85) }];
+      } else if (style === 'edgeBleed') {
+        label = '单侧出血';
+        const side = pick(['left', 'right', 'top', 'bottom']);
+        if (side === 'left') boxes = [{ x: 0, y: 0, w: r(0.42, 0.78), h: 1, fit: 'cover', fx: r(0.2, 0.8), fy: r(0.2, 0.8) }];
+        else if (side === 'right') { const bw = r(0.42, 0.78); boxes = [{ x: round3(1 - bw), y: 0, w: bw, h: 1, fit: 'cover', fx: r(0.2, 0.8), fy: r(0.2, 0.8) }]; }
+        else if (side === 'top') boxes = [{ x: 0, y: 0, w: 1, h: r(0.46, 0.78), fit: 'cover', fx: r(0.2, 0.8), fy: r(0.2, 0.8) }];
+        else { const bh = r(0.46, 0.78); boxes = [{ x: 0, y: round3(1 - bh), w: 1, h: bh, fit: 'cover', fx: r(0.2, 0.8), fy: r(0.2, 0.8) }]; }
+      } else if (style === 'island') {
+        label = '孤岛留白';
+        const bw = r(0.24, 0.46);
+        const bh = r(0.34, 0.58);
+        boxes = [{ x: r(0.06, 0.94 - bw), y: r(0.08, 0.92 - bh), w: bw, h: bh, ax: 0.5, ay: 0.5 }];
+      } else if (style === 'cinematicSlice') {
+        label = '画幅切片';
+        const horiz = Math.random() > 0.45;
+        if (horiz) {
+          const bh = r(0.28, 0.54);
+          boxes = [{ x: 0, y: r(0.08, 0.92 - bh), w: 1, h: bh, fit: 'cover', fx: r(0.2, 0.8), fy: r(0.18, 0.82) }];
+        } else {
+          const bw = r(0.28, 0.50);
+          boxes = [{ x: r(0.08, 0.92 - bw), y: 0, w: bw, h: 1, fit: 'cover', fx: r(0.18, 0.82), fy: r(0.2, 0.8) }];
+        }
+      } else if (style === 'echoPair') {
+        label = '局部呼应';
+        const flip = Math.random() > 0.5;
+        if (!flip) {
+          boxes = [
+            { x: r(0.04, 0.08), y: r(0.08, 0.16), w: r(0.46, 0.56), h: r(0.68, 0.82), ax: 0.5, ay: 0.5 },
+            { x: r(0.63, 0.72), y: r(0.16, 0.52), w: r(0.20, 0.28), h: r(0.30, 0.46), fit: 'cover', fx: r(0.2, 0.8), fy: r(0.2, 0.8) }
+          ];
+        } else {
+          boxes = [
+            { x: r(0.06, 0.13), y: r(0.16, 0.50), w: r(0.20, 0.28), h: r(0.30, 0.46), fit: 'cover', fx: r(0.2, 0.8), fy: r(0.2, 0.8) },
+            { x: r(0.38, 0.46), y: r(0.08, 0.16), w: r(0.46, 0.54), h: r(0.68, 0.82), ax: 0.5, ay: 0.5 }
+          ];
+        }
+      } else if (style === 'tiltPrint') {
+        label = '手工微倾';
+        const bw = r(0.46, 0.68);
+        const bh = r(0.56, 0.78);
+        const rot = round3((Math.random() > 0.5 ? 1 : -1) * (1.5 + Math.random() * 4.2));
+        boxes = [{ x: r(0.10, 0.90 - bw), y: r(0.10, 0.90 - bh), w: bw, h: bh, ax: 0.5, ay: 0.5, rot }];
+      } else if (style === 'cornerAnchor') {
+        label = '角落出血';
+        const bw = r(0.46, 0.68);
+        const bh = r(0.52, 0.76);
+        const left = Math.random() > 0.5;
+        const top = Math.random() > 0.5;
+        boxes = [{
+          x: left ? 0 : round3(1 - bw),
+          y: top ? 0 : round3(1 - bh),
+          w: bw,
+          h: bh,
+          fit: 'cover',
+          fx: r(0.2, 0.8),
+          fy: r(0.2, 0.8)
+        }];
+      } else if (style === 'asymmetricContain') {
+        label = '非对称留白';
+        const bw = r(0.52, 0.76);
+        const bh = r(0.60, 0.84);
+        boxes = [{ x: r(0.05, 0.95 - bw), y: r(0.06, 0.94 - bh), w: bw, h: bh, ax: r(0.15, 0.85), ay: r(0.15, 0.85) }];
+      } else {
+        label = '节奏切片';
+        const y0 = r(0.08, 0.18);
+        const bh = r(0.60, 0.76);
+        boxes = [
+          { x: 0.08, y: y0, w: 0.25, h: bh, fit: 'cover', fx: r(0.15, 0.35), fy: r(0.3, 0.7) },
+          { x: 0.37, y: round3(y0 + r(-0.04, 0.06)), w: 0.26, h: bh, fit: 'cover', fx: r(0.42, 0.58), fy: r(0.3, 0.7) },
+          { x: 0.67, y: round3(y0 + r(-0.05, 0.05)), w: 0.25, h: bh, fit: 'cover', fx: r(0.65, 0.85), fy: r(0.3, 0.7) }
+        ];
+      }
+
+      return { template: { id: 'rnd:' + JSON.stringify(boxes), boxes }, label };
+    }
+
+    function getSpreadPhotos(book, spread) {
+      if (!spread) return [];
+      const ids = (Array.isArray(spread.photoIds) && spread.photoIds.length)
+        ? spread.photoIds
+        : (spread.photoId ? [spread.photoId] : []);
+      const out = [];
+      for (let i = 0; i < ids.length; i++) {
+        const p = book.photos.find(item => item.id === ids[i]);
+        if (p) out.push(p);
+      }
+      return out;
+    }
+
+    function drawContain(ctx, img, bx, by, bw, bh, ax = 0.5, ay = 0.5) {
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      if (!iw || !ih) return;
+      const scale = Math.min(bw / iw, bh / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = bx + (bw - dw) * ax;
+      const dy = by + (bh - dh) * ay;
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    function drawCover(ctx, img, bx, by, bw, bh, fx = 0.5, fy = 0.5) {
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      if (!iw || !ih) return;
+      const scale = Math.max(bw / iw, bh / ih);
+      const sw = bw / scale;
+      const sh = bh / scale;
+      const sx = Math.max(0, Math.min(iw - sw, (iw - sw) * fx));
+      const sy = Math.max(0, Math.min(ih - sh, (ih - sh) * fy));
+      ctx.drawImage(img, sx, sy, sw, sh, bx, by, bw, bh);
+    }
+
+    function renderEditorialSpread(canvas, template, photos) {
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = PAPER_FRONT;
+      ctx.fillRect(0, 0, W, H);
+      if (template && template.boxes && photos && photos.length) {
+        for (let i = 0; i < template.boxes.length; i++) {
+          const box = template.boxes[i];
+          const photo = photos[i % photos.length];
+          if (!photo || !photo.img) continue;
+          const bx = box.x * W;
+          const by = box.y * H;
+          const bw = box.w * W;
+          const bh = box.h * H;
+          ctx.save();
+          if (box.rot) {
+            ctx.translate(bx + bw * 0.5, by + bh * 0.5);
+            ctx.rotate((box.rot * Math.PI) / 180);
+            ctx.translate(-(bx + bw * 0.5), -(by + bh * 0.5));
+          }
+          if (box.fit === 'cover') {
+            drawCover(ctx, photo.img, bx, by, bw, bh, box.fx !== undefined ? box.fx : 0.5, box.fy !== undefined ? box.fy : 0.5);
+          } else {
+            drawContain(ctx, photo.img, bx, by, bw, bh, box.ax !== undefined ? box.ax : 0.5, box.ay !== undefined ? box.ay : 0.5);
+          }
+          ctx.restore();
+        }
+      }
+
+      // 纸张油墨融合肌理：克制的程序化哑光纸纹正片叠底
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.globalAlpha = 0.24;
+      const pat = ctx.createPattern(paperGrainCanvas, 'repeat');
+      if (pat) {
+        ctx.fillStyle = pat;
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+    }
+
+    /* ==========================================================================
+       5. 页面对象、多层遮罩与撤销栈
+       ========================================================================== */
+    function cloneCanvas(src) {
+      const c = document.createElement('canvas');
+      c.width = src.width;
+      c.height = src.height;
+      c.getContext('2d').drawImage(src, 0, 0);
+      return c;
+    }
+
+    function cloneSlits(slits) {
+      return (slits || []).map(path => path.map(p => ({ x: p.x, y: p.y })));
+    }
+
+    function refreshMaskCache(spread) {
+      const mctx = spread.maskCanvas.getContext('2d', { willReadFrequently: true });
+      spread.maskData = mctx.getImageData(0, 0, W, H).data;
+    }
+
+    function isPixelIntact(spread, x, y) {
+      if (!spread.hasTear) return true;
+      const ix = Math.max(0, Math.min(W - 1, Math.round(x)));
+      const iy = Math.max(0, Math.min(H - 1, Math.round(y)));
+      return spread.maskData[(iy * W + ix) * 4 + 3] > 128;
+    }
+
+    function createSpread(template, photos, existingId = null) {
+      const baseCanvas = document.createElement('canvas');
+      baseCanvas.width = W;
+      baseCanvas.height = H;
+      renderEditorialSpread(baseCanvas, template, photos);
+
+      const markerCanvas = document.createElement('canvas');
+      markerCanvas.width = W;
+      markerCanvas.height = H;
+
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = W;
+      maskCanvas.height = H;
+      const mctx = maskCanvas.getContext('2d', { willReadFrequently: true });
+      mctx.fillStyle = '#000000';
+      mctx.fillRect(0, 0, W, H);
+
+      const pulpCanvas = document.createElement('canvas');
+      pulpCanvas.width = W;
+      pulpCanvas.height = H;
+
+      const photoList = Array.isArray(photos) ? photos.filter(Boolean) : [];
+      const spread = {
+        id: existingId || genId('sp'),
+        photoId: photoList.length ? photoList[0].id : null,
+        photoIds: photoList.map(p => p.id),
+        templateId: template ? template.id : 'blank',
+        template: template || ALL_TEMPLATES_MAP.blank,
+        baseCanvas,
+        markerCanvas,
+        maskCanvas,
+        maskData: null,
+        pulpCanvas,
+        slits: [],
+        hasTear: false,
+        hasMarker: false
+      };
+      refreshMaskCache(spread);
+      return spread;
+    }
+
+    function buildSpreadsForBook(bookKey) {
+      const book = state.books[bookKey];
+      book.spreads = [];
+      let prevId = null;
+      book.photos.forEach((photo, idx) => {
+        const tpl = pickOffsetTemplate(photo, prevId, idx);
+        prevId = tpl.id;
+        book.spreads.push(createSpread(tpl, [photo]));
+      });
+      book.currentIndex = 0;
+      book.undoStack = [];
+      book.redoStack = [];
+    }
+
+    function getVisibleStack(book) {
+      const total = book.spreads.length;
+      if (!total) return [];
+      const depth = Math.min(4, total);
+      const stack = [];
+      for (let offset = 0; offset < depth; offset++) {
+        stack.push(book.spreads[(book.currentIndex + offset) % total]);
+      }
+      return stack; // stack[0] = 最顶层当前页，stack[1..3] = 下方穿透可见页
+    }
+
+    function getTopmostLayerAt(x, y) {
+      const book = state.books[state.activeBook];
+      const stack = getVisibleStack(book);
+      for (let i = 0; i < stack.length; i++) {
+        if (isPixelIntact(stack[i], x, y)) return stack[i];
+      }
+      return stack[stack.length - 1] || null;
+    }
+
+    function pushUndoEntry(patches) {
+      const book = state.books[state.activeBook];
+      book.undoStack.push(patches);
+      if (book.undoStack.length > MAX_UNDO_STEPS) book.undoStack.shift();
+      book.redoStack = [];
+      updateChrome();
+    }
+
+    function applyPatch(patch, isUndo) {
+      const layer = patch.layer;
+      if (!layer) return;
+      if (patch.kind === 'marker') {
+        const ctx = layer.markerCanvas.getContext('2d');
+        ctx.clearRect(0, 0, W, H);
+        const snap = isUndo ? patch.beforeCanvas : patch.afterCanvas;
+        if (snap) ctx.drawImage(snap, 0, 0);
+        layer.hasMarker = isUndo ? patch.beforeHasMarker : patch.afterHasMarker;
+      } else if (patch.kind === 'mask') {
+        const mctx = layer.maskCanvas.getContext('2d', { willReadFrequently: true });
+        mctx.clearRect(0, 0, W, H);
+        const snap = isUndo ? patch.beforeMask : patch.afterMask;
+        if (snap) {
+          mctx.drawImage(snap, 0, 0);
+        } else {
+          mctx.fillStyle = '#000000';
+          mctx.fillRect(0, 0, W, H);
+        }
+        layer.hasTear = isUndo ? patch.beforeHasTear : patch.afterHasTear;
+        layer.slits = cloneSlits(isUndo ? patch.beforeSlits : patch.afterSlits);
+        refreshMaskCache(layer);
+        rebuildPulpFromMask(layer);
+      } else if (patch.kind === 'layout') {
+        const tpl = isUndo ? patch.beforeTemplate : patch.afterTemplate;
+        const pIds = isUndo ? patch.beforePhotoIds : patch.afterPhotoIds;
+        const book = state.books[state.activeBook];
+        layer.template = tpl;
+        layer.templateId = tpl.id;
+        if (Array.isArray(pIds)) {
+          layer.photoIds = pIds.slice();
+          layer.photoId = pIds.length ? pIds[0] : null;
+        }
+        renderEditorialSpread(layer.baseCanvas, tpl, getSpreadPhotos(book, layer));
+      }
+    }
+
+    function undoLastAction() {
+      const book = state.books[state.activeBook];
+      if (!book.undoStack.length) return;
+      const entry = book.undoStack.pop();
+      for (let i = entry.length - 1; i >= 0; i--) applyPatch(entry[i], true);
+      book.redoStack.push(entry);
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(state.activeBook);
+    }
+
+    function redoLastAction() {
+      const book = state.books[state.activeBook];
+      if (!book.redoStack.length) return;
+      const entry = book.redoStack.pop();
+      for (let i = 0; i < entry.length; i++) applyPatch(entry[i], false);
+      book.undoStack.push(entry);
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(state.activeBook);
+    }
+
+    function resetCurrentSpread() {
+      const book = state.books[state.activeBook];
+      if (!book.spreads.length) return;
+      const sp = book.spreads[book.currentIndex % book.spreads.length];
+      const patches = [];
+
+      if (IS_PUBLISHED_VIEW && sp.publishedSnapshot) {
+        const snap = sp.publishedSnapshot;
+        const beforeMask = sp.hasTear ? cloneCanvas(sp.maskCanvas) : null;
+        const beforeSlits = cloneSlits(sp.slits);
+        const beforeHasTear = sp.hasTear;
+        const beforeMarker = sp.hasMarker ? cloneCanvas(sp.markerCanvas) : null;
+        const beforeHasMarker = sp.hasMarker;
+
+        const mctx = sp.maskCanvas.getContext('2d', { willReadFrequently: true });
+        mctx.clearRect(0, 0, W, H);
+        if (snap.maskCanvas) mctx.drawImage(snap.maskCanvas, 0, 0);
+        else { mctx.fillStyle = '#000'; mctx.fillRect(0, 0, W, H); }
+        sp.hasTear = snap.hasTear;
+        sp.slits = cloneSlits(snap.slits);
+        refreshMaskCache(sp);
+        rebuildPulpFromMask(sp);
+
+        const mkctx = sp.markerCanvas.getContext('2d');
+        mkctx.clearRect(0, 0, W, H);
+        if (snap.markerCanvas) mkctx.drawImage(snap.markerCanvas, 0, 0);
+        sp.hasMarker = snap.hasMarker;
+
+        patches.push({
+          kind: 'mask', layer: sp, beforeMask, beforeSlits, beforeHasTear,
+          afterMask: sp.hasTear ? cloneCanvas(sp.maskCanvas) : null, afterSlits: cloneSlits(sp.slits), afterHasTear: sp.hasTear
+        });
+        patches.push({
+          kind: 'marker', layer: sp, beforeCanvas: beforeMarker, beforeHasMarker,
+          afterCanvas: sp.hasMarker ? cloneCanvas(sp.markerCanvas) : null, afterHasMarker: sp.hasMarker
+        });
+      } else {
+        if (sp.hasTear || sp.slits.length) {
+          patches.push({
+            kind: 'mask', layer: sp,
+            beforeMask: sp.hasTear ? cloneCanvas(sp.maskCanvas) : null,
+            beforeSlits: cloneSlits(sp.slits),
+            beforeHasTear: sp.hasTear,
+            afterMask: null, afterSlits: [], afterHasTear: false
+          });
+          const mctx = sp.maskCanvas.getContext('2d', { willReadFrequently: true });
+          mctx.fillStyle = '#000000';
+          mctx.fillRect(0, 0, W, H);
+          sp.hasTear = false;
+          sp.slits = [];
+          refreshMaskCache(sp);
+          sp.pulpCanvas.getContext('2d').clearRect(0, 0, W, H);
+        }
+        if (sp.hasMarker) {
+          patches.push({
+            kind: 'marker', layer: sp,
+            beforeCanvas: cloneCanvas(sp.markerCanvas),
+            beforeHasMarker: true,
+            afterCanvas: null, afterHasMarker: false
+          });
+          sp.markerCanvas.getContext('2d').clearRect(0, 0, W, H);
+          sp.hasMarker = false;
+        }
+      }
+
+      if (patches.length) {
+        pushUndoEntry(patches);
+        requestRender();
+        scheduleSaveBook(state.activeBook);
+        showToast('已复原当前页');
+      }
+    }
+
+    /* ==========================================================================
+       6. 真实撕纸引擎（有机锯齿路径 + 跨层连通判定 + 手作棉质纸浆毛边）
+       ========================================================================== */
+    const GRID_SCALE = 2; // 640 × 400 高精度连通判定网格，兼顾细腻撕边与实时响应
+    const GW = W / GRID_SCALE;
+    const GH = H / GRID_SCALE;
+
+    function buildJaggedTearPath(rawPts, seed) {
+      if (rawPts.length < 2) return rawPts.slice();
+      const dense = [rawPts[0]];
+      for (let i = 1; i < rawPts.length; i++) {
+        const a = rawPts[i - 1];
+        const b = rawPts[i];
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        const steps = Math.max(1, Math.ceil(dist / 5));
+        for (let s = 1; s <= steps; s++) {
+          const t = s / steps;
+          dense.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        }
+      }
+
+      const out = [];
+      let accum = 0;
+      for (let i = 0; i < dense.length; i++) {
+        const p = dense[i];
+        if (i > 0) accum += Math.hypot(p.x - dense[i - 1].x, p.y - dense[i - 1].y);
+        const prev = dense[Math.max(0, i - 1)];
+        const next = dense[Math.min(dense.length - 1, i + 1)];
+        let dx = next.x - prev.x;
+        let dy = next.y - prev.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const edgeFade = (i === 0 || i === dense.length - 1) ? 0.12 : 1;
+        const macro = fbm1D(accum * 0.022, seed) * 10.5;
+        const medium = fbm1D(accum * 0.085, seed + 13.7) * 4.2;
+        const micro = (hash1D(i * 23.1 + seed * 9.3) - 0.5) * 3.4;
+        const offset = (macro + medium + micro) * edgeFade;
+        out.push({ x: p.x + nx * offset, y: p.y + ny * offset });
+      }
+      return out;
+    }
+
+    function strokePath(ctx, pts) {
+      if (!pts || pts.length < 2) return;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    }
+
+    function evaluateTearConnectivity(layer, jaggedPath) {
+      const gCanvas = document.createElement('canvas');
+      gCanvas.width = GW;
+      gCanvas.height = GH;
+      const gctx = gCanvas.getContext('2d', { willReadFrequently: true });
+      gctx.imageSmoothingEnabled = false;
+      gctx.drawImage(layer.maskCanvas, 0, 0, GW, GH);
+
+      // 记录原有完整纸面区域，区分「原本就撕掉的洞」和「本次新划出的线缝」
+      const origData = gctx.getImageData(0, 0, GW, GH).data;
+      const origIntact = new Uint8Array(GW * GH);
+      for (let i = 0; i < GW * GH; i++) {
+        if (origData[i * 4 + 3] > 100) origIntact[i] = 1;
+      }
+
+      // 将既有裂痕与本次撕痕全部刻进连通网格
+      gctx.save();
+      gctx.globalCompositeOperation = 'destination-out';
+      gctx.strokeStyle = '#000';
+      gctx.lineCap = 'round';
+      gctx.lineJoin = 'round';
+      gctx.lineWidth = 2.2;
+
+      const drawScaled = (pts) => {
+        if (pts.length < 2) return;
+        gctx.beginPath();
+        gctx.moveTo(pts[0].x / GRID_SCALE, pts[0].y / GRID_SCALE);
+        for (let i = 1; i < pts.length; i++) {
+          gctx.lineTo(pts[i].x / GRID_SCALE, pts[i].y / GRID_SCALE);
+        }
+        gctx.stroke();
+      };
+      for (const slit of layer.slits) drawScaled(slit);
+      drawScaled(jaggedPath);
+      gctx.restore();
+
+      const imgData = gctx.getImageData(0, 0, GW, GH).data;
+      const labels = new Int32Array(GW * GH);
+      const compCounts = [];
+      let compId = 0;
+      const queue = new Int32Array(GW * GH);
+
+      for (let idx = 0; idx < GW * GH; idx++) {
+        if (labels[idx] !== 0 || imgData[idx * 4 + 3] <= 100) continue;
+        compId++;
+        let head = 0;
+        let tail = 0;
+        queue[tail++] = idx;
+        labels[idx] = compId;
+        let count = 0;
+
+        while (head < tail) {
+          const cur = queue[head++];
+          const cx = cur % GW;
+          const cy = (cur - cx) / GW;
+          count++;
+
+          if (cx > 0) {
+            const n = cur - 1;
+            if (labels[n] === 0 && imgData[n * 4 + 3] > 100) { labels[n] = compId; queue[tail++] = n; }
+          }
+          if (cx < GW - 1) {
+            const n = cur + 1;
+            if (labels[n] === 0 && imgData[n * 4 + 3] > 100) { labels[n] = compId; queue[tail++] = n; }
+          }
+          if (cy > 0) {
+            const n = cur - GW;
+            if (labels[n] === 0 && imgData[n * 4 + 3] > 100) { labels[n] = compId; queue[tail++] = n; }
+          }
+          if (cy < GH - 1) {
+            const n = cur + GW;
+            if (labels[n] === 0 && imgData[n * 4 + 3] > 100) { labels[n] = compId; queue[tail++] = n; }
+          }
+        }
+        compCounts.push({ id: compId, count });
+      }
+
+      if (compCounts.length < 2) {
+        return { severed: false };
+      }
+
+      // 按面积从大到小排序，保留主纸张，撕除较小碎片
+      compCounts.sort((a, b) => b.count - a.count);
+      const keepId = compCounts[0].id;
+      return { severed: true, labels, origIntact, keepId, jaggedPath };
+    }
+
+    function rebuildPulpFromMask(layer) {
+      const pctx = layer.pulpCanvas.getContext('2d');
+      pctx.clearRect(0, 0, W, H);
+      if (!layer.hasTear || !layer.maskData) return;
+
+      const data = layer.maskData;
+
+      // 1. 纸层落在下页上的克制接触阴影
+      pctx.save();
+      pctx.shadowColor = 'rgba(28, 25, 23, 0.14)';
+      pctx.shadowBlur = 3.2;
+      pctx.shadowOffsetX = 0;
+      pctx.shadowOffsetY = 1.2;
+      pctx.drawImage(layer.maskCanvas, 0, 0);
+      pctx.globalCompositeOperation = 'destination-out';
+      pctx.drawImage(layer.maskCanvas, 0, 0);
+      pctx.restore();
+
+      // 2. 沿真实撕裂边界生成细腻、无泡泡感的棉质纸浆毛边与短纤维
+      const fiberCanvas = document.createElement('canvas');
+      fiberCanvas.width = W;
+      fiberCanvas.height = H;
+      const fctx = fiberCanvas.getContext('2d');
+
+      for (let y = 2; y < H - 2; y += 2) {
+        const row = y * W;
+        for (let x = 2; x < W - 2; x += 2) {
+          if (data[(row + x) * 4 + 3] <= 128) continue;
+
+          const l = data[(row + x - 2) * 4 + 3] <= 128 ? 1 : 0;
+          const r = data[(row + x + 2) * 4 + 3] <= 128 ? 1 : 0;
+          const u = data[((y - 2) * W + x) * 4 + 3] <= 128 ? 1 : 0;
+          const d = data[((y + 2) * W + x) * 4 + 3] <= 128 ? 1 : 0;
+          if ((l | r | u | d) === 0) continue;
+
+          // 计算指向破口外侧的法向，让纸浆绒须自然向外伸出
+          let nx = r - l;
+          let ny = d - u;
+          const nLen = Math.hypot(nx, ny) || 1;
+          nx /= nLen;
+          ny /= nLen;
+
+          const n = fbm1D(x * 0.05 + y * 0.043, 3.1);
+          const h = hash1D(x * 12.9898 + y * 78.233);
+          const pulpDepth = 1.4 + (n * 0.5 + 0.5) * 2.4 + h * 0.9;
+
+          // 细密纸浆底边（小尺寸短椭圆，彻底消除泡泡串珠感）
+          fctx.fillStyle = h > 0.35 ? PULP_COLOR : PULP_EDGE_SUBTLE;
+          fctx.beginPath();
+          fctx.ellipse(
+            x + nx * (pulpDepth * 0.45),
+            y + ny * (pulpDepth * 0.45),
+            Math.max(1.2, pulpDepth * 0.65),
+            Math.max(1.1, pulpDepth * 0.42),
+            Math.atan2(ny, nx) + (h - 0.5) * 0.7,
+            0,
+            Math.PI * 2
+          );
+          fctx.fill();
+
+          // 偶尔伸出的极细棉纤维绒须
+          if (h > 0.62) {
+            const ang = Math.atan2(ny, nx) + (hash1D(x * 4.1 + y * 7.3) - 0.5) * 1.1;
+            const flen = pulpDepth + 1.4 + h * 1.8;
+            fctx.strokeStyle = 'rgba(250, 248, 243, 0.85)';
+            fctx.lineWidth = 0.85;
+            fctx.beginPath();
+            fctx.moveTo(x, y);
+            fctx.lineTo(x + Math.cos(ang) * flen, y + Math.sin(ang) * flen);
+            fctx.stroke();
+          }
+        }
+      }
+
+      // 裁掉完整纸面内部，仅保留向外露出的自然纸浆毛边
+      fctx.globalCompositeOperation = 'destination-out';
+      fctx.drawImage(layer.maskCanvas, 0, 0);
+
+      pctx.save();
+      pctx.shadowColor = PULP_RIM_HAIRLINE;
+      pctx.shadowBlur = 1;
+      pctx.drawImage(fiberCanvas, 0, 0);
+      pctx.restore();
+    }
+
+    function commitSeveredTear(layer, evalRes) {
+      const { labels, origIntact, keepId } = evalRes;
+
+      // 1. 构造保留区：主纸张 + 未撕断的死胡同线缝（避免在完整纸面中间误刻白沟）
+      //    同时把真正分隔碎片的线缝划归移除区，彻底杜绝撕裂线残留像素条
+      const removedMask = new Uint8Array(GW * GH);
+      for (let i = 0; i < GW * GH; i++) {
+        if (labels[i] !== 0 && labels[i] !== keepId) removedMask[i] = 1;
+      }
+
+      // 将移除区向线缝方向温和扩张 3 格，吞并分隔线本身，确保零浮岛残留
+      let frontier = removedMask;
+      for (let pass = 0; pass < 3; pass++) {
+        const next = new Uint8Array(frontier);
+        for (let y = 1; y < GH - 1; y++) {
+          const row = y * GW;
+          for (let x = 1; x < GW - 1; x++) {
+            const idx = row + x;
+            if (frontier[idx] || labels[idx] === keepId) continue;
+            if (
+              frontier[idx - 1] || frontier[idx + 1] ||
+              frontier[idx - GW] || frontier[idx + GW]
+            ) {
+              next[idx] = 1;
+            }
+          }
+        }
+        frontier = next;
+      }
+
+      // 生成最终高精度保留遮罩（640 × 400）
+      const keepGrid = document.createElement('canvas');
+      keepGrid.width = GW;
+      keepGrid.height = GH;
+      const kgCtx = keepGrid.getContext('2d');
+      const kImg = kgCtx.createImageData(GW, GH);
+      for (let i = 0; i < GW * GH; i++) {
+        if (origIntact[i] && !frontier[i]) {
+          kImg.data[i * 4 + 3] = 255;
+        }
+      }
+      kgCtx.putImageData(kImg, 0, 0);
+
+      // 2. 线性放大至全分辨率并做平滑二值阈值，消除任何阶梯锯齿与白边
+      const mctx = layer.maskCanvas.getContext('2d', { willReadFrequently: true });
+      mctx.clearRect(0, 0, W, H);
+      mctx.imageSmoothingEnabled = true;
+      mctx.drawImage(keepGrid, 0, 0, W, H);
+      const fullImg = mctx.getImageData(0, 0, W, H);
+      const fd = fullImg.data;
+      for (let i = 3; i < fd.length; i += 4) {
+        fd[i] = fd[i] >= 128 ? 255 : 0;
+      }
+      mctx.putImageData(fullImg, 0, 0);
+
+      layer.hasTear = true;
+      layer.slits = [];
+      refreshMaskCache(layer);
+      rebuildPulpFromMask(layer);
+    }
+
+    /* ==========================================================================
+       7. 圆头丙烯涂鸦引擎（28 根圆盘排布刷毛 + 圆润核心墨层）
+       ========================================================================== */
+    const BRISTLE_COUNT = 28;
+    const BRISTLES = Array.from({ length: BRISTLE_COUNT }, (_, i) => {
+      const r = Math.sqrt((i + 0.5) / BRISTLE_COUNT);
+      const angle = i * 2.399963229728653;
+      const jitter = (hash1D(i * 13.7 + 1.9) - 0.5) * 0.08;
+      const rr = Math.min(1, Math.max(0, r + jitter));
+      return {
+        ox: Math.cos(angle) * rr,
+        oy: Math.sin(angle) * rr,
+        colorIdx: Math.floor(hash1D(i * 7.3 + 4.1) * 5),
+        width: 1.8 + hash1D(i * 19.1 + 2.3) * 1.9 * (1 - rr * 0.35),
+        alphaBase: 0.48 + hash1D(i * 23.7 + 0.7) * 0.36 * (1 - rr * 0.22),
+        dryThreshold: 0.22 + (1 - rr * 0.65) * 0.55 + hash1D(i * 31.3) * 0.14,
+        phase: hash1D(i * 11.9 + 5.7) * 100
+      };
+    });
+
+    let activeMarkerStrokes = new Map();
+    let strokeTravel = 0;
+
+    function getOrCreateStrokeEntry(layer) {
+      let entry = activeMarkerStrokes.get(layer);
+      if (!entry) {
+        const c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        entry = { canvas: c };
+        activeMarkerStrokes.set(layer, entry);
+      }
+      return entry;
+    }
+
+    function drawAcrylicMarkerSegment(p0, ctrl, p1, speed) {
+      const approxLen = Math.hypot(ctrl.x - p0.x, ctrl.y - p0.y) + Math.hypot(p1.x - ctrl.x, p1.y - ctrl.y);
+      if (approxLen < 0.4) return;
+
+      const pal = (BRUSH_PALETTES[state.brushColor] || BRUSH_PALETTES.rose).colors;
+      const sizeConf = BRUSH_SIZES[state.brushSize] || BRUSH_SIZES.broad;
+      const isFine = state.brushSize === 'fine';
+      const normSpeed = Math.min(speed / 34, 1);
+      const brushRadius = sizeConf.radius - normSpeed * (isFine ? 0.9 : 2.2);
+      const widthScale = isFine ? 0.62 : 1.0;
+      const pad = brushRadius + 6;
+      const steps = Math.max(1, Math.ceil(approxLen / 2.6));
+
+      ZineAudio.playBrushStep(speed);
+
+      let prevX = p0.x;
+      let prevY = p0.y;
+
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        const mt = 1 - t;
+        const px = mt * mt * p0.x + 2 * mt * t * ctrl.x + t * t * p1.x;
+        const py = mt * mt * p0.y + 2 * mt * t * ctrl.y + t * t * p1.y;
+
+        const dx = px - prevX;
+        const dy = py - prevY;
+        const segLen = Math.hypot(dx, dy);
+        if (segLen < 0.25) continue;
+        strokeTravel += segLen;
+
+        if (px >= -pad && px <= W + pad && py >= -pad && py <= H + pad) {
+          const cx = Math.max(0, Math.min(W - 1, px));
+          const cy = Math.max(0, Math.min(H - 1, py));
+          const targetLayer = getTopmostLayerAt(cx, cy);
+          if (targetLayer) {
+            const entry = getOrCreateStrokeEntry(targetLayer);
+            const sctx = entry.canvas.getContext('2d');
+            sctx.save();
+            sctx.lineCap = 'round';
+            sctx.lineJoin = 'round';
+            const isPooling = normSpeed < 0.16;
+
+            // 圆头丙烯核心墨层
+            sctx.strokeStyle = pal[0];
+            sctx.lineWidth = brushRadius * (isPooling ? 1.52 : 1.38);
+            sctx.globalAlpha = state.brushColor === 'paper'
+              ? Math.max(0.55, 0.78 - normSpeed * 0.12)
+              : Math.max(0.24, 0.44 - normSpeed * 0.16);
+            sctx.beginPath();
+            sctx.moveTo(prevX, prevY);
+            sctx.lineTo(px, py);
+            sctx.stroke();
+
+            // 圆盘分布刷毛
+            for (let b = 0; b < BRISTLE_COUNT; b++) {
+              const br = BRISTLES[b];
+              const skipNoise = hash1D(Math.floor(strokeTravel * 0.08 + br.phase));
+              if (normSpeed > br.dryThreshold && skipNoise > 0.56) continue;
+
+              const ox = br.ox * brushRadius;
+              const oy = br.oy * brushRadius;
+              sctx.strokeStyle = pal[br.colorIdx % pal.length];
+              sctx.lineWidth = br.width * widthScale * (isPooling ? 1.15 : 1.0);
+              sctx.globalAlpha = Math.min(0.94, br.alphaBase * (1 - normSpeed * 0.22));
+              sctx.beginPath();
+              sctx.moveTo(prevX + ox, prevY + oy);
+              sctx.lineTo(px + ox, py + oy);
+              sctx.stroke();
+            }
+            sctx.restore();
+          }
+        }
+        prevX = px;
+        prevY = py;
+      }
+    }
+
+    function commitActiveMarkerStrokes() {
+      if (activeMarkerStrokes.size === 0) return;
+      const patches = [];
+      for (const [layer, entry] of activeMarkerStrokes.entries()) {
+        const beforeCanvas = layer.hasMarker ? cloneCanvas(layer.markerCanvas) : null;
+        const beforeHasMarker = layer.hasMarker;
+        layer.markerCanvas.getContext('2d').drawImage(entry.canvas, 0, 0);
+        layer.hasMarker = true;
+        patches.push({
+          kind: 'marker',
+          layer,
+          beforeCanvas,
+          beforeHasMarker,
+          afterCanvas: cloneCanvas(layer.markerCanvas),
+          afterHasMarker: true
+        });
+      }
+      activeMarkerStrokes.clear();
+      strokeTravel = 0;
+      if (patches.length) {
+        pushUndoEntry(patches);
+        scheduleSaveBook(state.activeBook);
+      }
+    }
+
+    /* ==========================================================================
+       8. 主画布合成渲染管线（支持多层穿透叠加 + 实时撕痕预览）
+       ========================================================================== */
+    const layerScratch = document.createElement('canvas');
+    layerScratch.width = W;
+    layerScratch.height = H;
+    const scratchCtx = layerScratch.getContext('2d');
+
+    let activeTear = null;
+
+    function compositeSpreadStack(ctx, book, includeLive = true) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = PAPER_FRONT;
+      ctx.fillRect(0, 0, W, H);
+
+      const drawLayerSlits = (targetCtx, slits) => {
+        if (!slits || !slits.length) return;
+        targetCtx.save();
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        for (const slit of slits) {
+          targetCtx.strokeStyle = PULP_COLOR;
+          targetCtx.lineWidth = 3.2;
+          strokePath(targetCtx, slit);
+          targetCtx.strokeStyle = 'rgba(28, 25, 23, 0.30)';
+          targetCtx.lineWidth = 1.1;
+          strokePath(targetCtx, slit);
+        }
+        targetCtx.restore();
+      };
+
+      const stack = getVisibleStack(book);
+      // 从底层到顶层依次渲染，实现撕开上页后真实露出下页
+      for (let i = stack.length - 1; i >= 0; i--) {
+        const layer = stack[i];
+        const liveStroke = includeLive ? activeMarkerStrokes.get(layer) : null;
+
+        if (!layer.hasTear) {
+          ctx.drawImage(layer.baseCanvas, 0, 0);
+          if (layer.hasMarker) ctx.drawImage(layer.markerCanvas, 0, 0);
+          if (liveStroke) ctx.drawImage(liveStroke.canvas, 0, 0);
+          drawLayerSlits(ctx, layer.slits);
+        } else {
+          // 先画暴露的纸浆纤维毛边
+          ctx.drawImage(layer.pulpCanvas, 0, 0);
+
+          // 再将当前层画面、涂鸦与未撕断裂痕一起按撕纸遮罩裁切后合成（杜绝破口上空浮现裂痕）
+          scratchCtx.clearRect(0, 0, W, H);
+          scratchCtx.globalCompositeOperation = 'source-over';
+          scratchCtx.drawImage(layer.baseCanvas, 0, 0);
+          if (layer.hasMarker) scratchCtx.drawImage(layer.markerCanvas, 0, 0);
+          if (liveStroke) scratchCtx.drawImage(liveStroke.canvas, 0, 0);
+          drawLayerSlits(scratchCtx, layer.slits);
+          scratchCtx.globalCompositeOperation = 'destination-in';
+          scratchCtx.drawImage(layer.maskCanvas, 0, 0);
+          scratchCtx.globalCompositeOperation = 'source-over';
+
+          ctx.drawImage(layerScratch, 0, 0);
+        }
+      }
+
+      // 实时撕纸拖拽预览
+      if (includeLive && activeTear && activeTear.jaggedPath.length >= 2) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = PULP_COLOR;
+        ctx.lineWidth = 6.5;
+        strokePath(ctx, activeTear.jaggedPath);
+        ctx.strokeStyle = 'rgba(28, 25, 23, 0.42)';
+        ctx.lineWidth = 1.5;
+        strokePath(ctx, activeTear.jaggedPath);
+        ctx.restore();
+      }
+    }
+
+    function renderFrame() {
+      if (state.needsRender) {
+        state.needsRender = false;
+        const book = state.books[state.activeBook];
+        if (book && book.spreads.length) {
+          compositeSpreadStack(displayCtx, book, true);
+        }
+      }
+      requestAnimationFrame(renderFrame);
+    }
+
+    /* ==========================================================================
+       9. 交互系统：纸外起手撕纸 / 纸内涂鸦 / 轻点翻页
+       ========================================================================== */
+    function clientToCanvas(clientX, clientY) {
+      const rect = spreadFrame.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * W,
+        y: ((clientY - rect.top) / rect.height) * H
+      };
+    }
+
+    function isOutsideFrame(pt) {
+      return pt.x < 0 || pt.x > W || pt.y < 0 || pt.y > H;
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      let t = lenSq > 0 ? ((px - x1) * dx + (py - y1) * dy) / lenSq : 0;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function findInteriorTearTargetAt(x, y) {
+      if (x < 0 || x > W || y < 0 || y > H) return null;
+      const book = state.books[state.activeBook];
+      const stack = getVisibleStack(book);
+      for (let i = 0; i < stack.length; i++) {
+        const layer = stack[i];
+        // 检查是否贴近已有裂痕
+        if (layer.slits && layer.slits.length) {
+          for (const slit of layer.slits) {
+            for (let k = 1; k < slit.length; k++) {
+              if (distToSegment(x, y, slit[k - 1].x, slit[k - 1].y, slit[k].x, slit[k].y) <= SLIT_GRAB_RADIUS) {
+                return { layer };
+              }
+            }
+          }
+        }
+        // 检查是否贴近已有破口边缘（无论在完整侧还是破口侧，靠近撕裂边缘即可续撕）
+        if (layer.hasTear) {
+          const selfIntact = isPixelIntact(layer, x, y);
+          const radii = [4, 9, SLIT_GRAB_RADIUS];
+          for (const r of radii) {
+            const hasOpposite =
+              isPixelIntact(layer, x - r, y) !== selfIntact ||
+              isPixelIntact(layer, x + r, y) !== selfIntact ||
+              isPixelIntact(layer, x, y - r) !== selfIntact ||
+              isPixelIntact(layer, x, y + r) !== selfIntact ||
+              isPixelIntact(layer, x - r, y - r) !== selfIntact ||
+              isPixelIntact(layer, x + r, y + r) !== selfIntact ||
+              isPixelIntact(layer, x - r, y + r) !== selfIntact ||
+              isPixelIntact(layer, x + r, y - r) !== selfIntact;
+            if (hasOpposite) return { layer };
+          }
+        }
+      }
+      return null;
+    }
+
+    function updateCursorVisual(clientX, clientY, cursorKind) {
+      if (contactSheet.classList.contains('open') || exportMenu.classList.contains('open')) {
+        customCursor.classList.remove('visible');
+        return;
+      }
+      customCursor.style.left = `${clientX}px`;
+      customCursor.style.top = `${clientY}px`;
+      customCursor.classList.add('visible');
+      const isTear = cursorKind === true || cursorKind === 'tear';
+      if (isTear) {
+        if (!cursorInner.classList.contains('cursor-tear')) {
+          cursorInner.className = 'cursor-tear';
+          cursorInner.removeAttribute('style');
+        }
+      } else {
+        if (!cursorInner.classList.contains('cursor-marker')) {
+          cursorInner.className = 'cursor-marker';
+        }
+        syncCursorMarkerStyle();
+      }
+    }
+
+    function recordTouchedTearLayers(p0, p1, touchedSet) {
+      const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+      const steps = Math.max(1, Math.ceil(dist / 6));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const px = p0.x + (p1.x - p0.x) * t;
+        const py = p0.y + (p1.y - p0.y) * t;
+        if (px >= 0 && px <= W && py >= 0 && py <= H) {
+          const hit = getTopmostLayerAt(px, py);
+          if (hit) touchedSet.add(hit);
+        }
+      }
+    }
+
+    let pointer = { active: false };
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (contactSheet.classList.contains('open') || exportMenu.classList.contains('open')) return;
+      e.preventDefault();
+      dismissOnboardingHint();
+      stage.setPointerCapture(e.pointerId);
+
+      const pt = clientToCanvas(e.clientX, e.clientY);
+      const outside = isOutsideFrame(pt);
+      const interiorTear = outside ? null : findInteriorTearTargetAt(pt.x, pt.y);
+
+      if (outside || interiorTear) {
+        const touchedLayers = new Set();
+        if (interiorTear && interiorTear.layer) touchedLayers.add(interiorTear.layer);
+        pointer = {
+          active: true,
+          mode: 'tear',
+          startedOutside: outside,
+          startClient: { x: e.clientX, y: e.clientY },
+          startCanvas: { x: pt.x, y: pt.y },
+          prevCanvas: { x: pt.x, y: pt.y },
+          movedDist: 0,
+          touchedLayers,
+          tearRawPts: [{ x: pt.x, y: pt.y }],
+          tearSeed: Math.random() * 100
+        };
+        if (e.pointerType === 'mouse') updateCursorVisual(e.clientX, e.clientY, 'tear');
+      } else {
+        strokeTravel = 0;
+        activeMarkerStrokes.clear();
+        pointer = {
+          active: true,
+          mode: 'marker',
+          startedOutside: false,
+          startClient: { x: e.clientX, y: e.clientY },
+          startCanvas: { x: pt.x, y: pt.y },
+          prevCanvas: { x: pt.x, y: pt.y },
+          lastMid: { x: pt.x, y: pt.y },
+          lastPt: { x: pt.x, y: pt.y },
+          lastTime: performance.now(),
+          movedDist: 0
+        };
+        if (e.pointerType === 'mouse') updateCursorVisual(e.clientX, e.clientY, 'marker');
+      }
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      const pt = clientToCanvas(e.clientX, e.clientY);
+
+      if (!pointer.active) {
+        if (e.pointerType === 'mouse') {
+          const isTearHover = isOutsideFrame(pt) || !!findInteriorTearTargetAt(pt.x, pt.y);
+          updateCursorVisual(e.clientX, e.clientY, isTearHover ? 'tear' : 'marker');
+        }
+        return;
+      }
+
+      if (e.pointerType === 'mouse') {
+        updateCursorVisual(e.clientX, e.clientY, pointer.mode === 'tear' ? 'tear' : 'marker');
+      }
+
+      const clientDist = Math.hypot(e.clientX - pointer.startClient.x, e.clientY - pointer.startClient.y);
+      pointer.movedDist = Math.max(pointer.movedDist, clientDist);
+      if (pointer.movedDist <= 5) {
+        pointer.prevCanvas = pt;
+        return;
+      }
+
+      if (pointer.mode === 'marker') {
+        const now = performance.now();
+        const dt = Math.max(4, now - pointer.lastTime);
+        const dist = Math.hypot(pt.x - pointer.lastPt.x, pt.y - pointer.lastPt.y);
+        if (dist >= 1.2) {
+          const speed = (dist / dt) * 16;
+          const mid = { x: (pointer.lastPt.x + pt.x) * 0.5, y: (pointer.lastPt.y + pt.y) * 0.5 };
+          drawAcrylicMarkerSegment(pointer.lastMid, pointer.lastPt, mid, speed);
+          pointer.lastMid = mid;
+          pointer.lastPt = pt;
+          pointer.lastTime = now;
+          requestRender();
+        }
+      } else if (pointer.mode === 'tear') {
+        const lastRaw = pointer.tearRawPts[pointer.tearRawPts.length - 1];
+        const segDist = Math.hypot(pt.x - lastRaw.x, pt.y - lastRaw.y);
+        if (segDist >= 4) {
+          recordTouchedTearLayers(lastRaw, pt, pointer.touchedLayers);
+          pointer.tearRawPts.push({ x: pt.x, y: pt.y });
+          if (!isOutsideFrame(pt)) {
+            ZineAudio.playTearStep(Math.max(6, segDist));
+          }
+          const jaggedPath = buildJaggedTearPath(pointer.tearRawPts, pointer.tearSeed);
+          activeTear = {
+            touchedLayers: pointer.touchedLayers,
+            jaggedPath
+          };
+          requestRender();
+        }
+      }
+
+      pointer.prevCanvas = pt;
+    });
+
+    function finishPointer() {
+      if (!pointer.active) return;
+      const wasClick = pointer.movedDist <= 5;
+      const startedOutside = pointer.startedOutside;
+      const mode = pointer.mode;
+      const tear = activeTear;
+      const startX = pointer.startCanvas.x;
+
+      pointer.active = false;
+      activeTear = null;
+
+      if (wasClick) {
+        activeMarkerStrokes.clear();
+        strokeTravel = 0;
+        if (!startedOutside) {
+          stepSpread(startX < W * 0.5 ? -1 : 1);
+        }
+        return;
+      }
+
+      if (mode === 'marker') {
+        commitActiveMarkerStrokes();
+      } else if (mode === 'tear' && tear && tear.jaggedPath.length >= 2) {
+        let insideCount = 0;
+        for (const p of tear.jaggedPath) {
+          if (!isOutsideFrame(p)) insideCount++;
+        }
+        if (insideCount >= 2 && tear.touchedLayers && tear.touchedLayers.size > 0) {
+          const patches = [];
+          let anySevered = false;
+
+          for (const targetLayer of tear.touchedLayers) {
+            const beforeMask = targetLayer.hasTear ? cloneCanvas(targetLayer.maskCanvas) : null;
+            const beforeSlits = cloneSlits(targetLayer.slits);
+            const beforeHasTear = targetLayer.hasTear;
+
+            const evalRes = evaluateTearConnectivity(targetLayer, tear.jaggedPath);
+            if (evalRes.severed) {
+              commitSeveredTear(targetLayer, evalRes);
+              anySevered = true;
+            } else {
+              targetLayer.slits.push(tear.jaggedPath.map(p => ({ x: p.x, y: p.y })));
+            }
+
+            patches.push({
+              kind: 'mask',
+              layer: targetLayer,
+              beforeMask,
+              beforeSlits,
+              beforeHasTear,
+              afterMask: targetLayer.hasTear ? cloneCanvas(targetLayer.maskCanvas) : null,
+              afterSlits: cloneSlits(targetLayer.slits),
+              afterHasTear: targetLayer.hasTear
+            });
+          }
+
+          if (anySevered) ZineAudio.playTearSever();
+          if (patches.length) {
+            pushUndoEntry(patches);
+            scheduleSaveBook(state.activeBook);
+          }
+        }
+      }
+      requestRender();
+    }
+
+    stage.addEventListener('pointerup', finishPointer);
+    stage.addEventListener('pointercancel', finishPointer);
+    stage.addEventListener('pointerleave', () => {
+      if (!pointer.active) customCursor.classList.remove('visible');
+    });
+
+    /* ==========================================================================
+       10. 导航、卷切换、卷名/标题自定义、随机艺术构图、双拼与空白扉页
+       ========================================================================== */
+    function switchBook(bookKey) {
+      if (!state.books[bookKey] || state.activeBook === bookKey) return;
+      state.activeBook = bookKey;
+      closeExportMenu();
+      ZineAudio.playFlip();
+      updateChrome();
+      requestRender();
+      if (contactSheet.classList.contains('open')) renderContactSheet();
+    }
+
+    function startRenameBook(bookKey, e) {
+      if (IS_PUBLISHED_VIEW) return;
+      if (e) e.stopPropagation();
+      const btnId = bookKey === 'film' ? 'vol-film' : 'vol-digital';
+      const btn = document.getElementById(btnId);
+      if (!btn || btn.dataset.editing === '1') return;
+      btn.dataset.editing = '1';
+
+      const currentName = state.meta.bookNames[bookKey] || (bookKey === 'film' ? '胶片' : '数码');
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'vol-rename-input';
+      input.value = currentName;
+      input.maxLength = 16;
+
+      btn.style.display = 'none';
+      btn.parentNode.insertBefore(input, btn.nextSibling);
+      input.focus();
+      input.select();
+
+      let done = false;
+      const finish = (save) => {
+        if (done) return;
+        done = true;
+        if (save) {
+          const val = input.value.trim();
+          if (val) {
+            state.meta.bookNames[bookKey] = val;
+            persistMetaToDB();
+          }
+        }
+        input.remove();
+        btn.style.display = '';
+        delete btn.dataset.editing;
+        updateChrome();
+        if (contactSheet.classList.contains('open')) renderContactSheet();
+      };
+
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+      });
+      input.addEventListener('blur', () => finish(true));
+    }
+
+    function startRenameZineTitle(e) {
+      if (IS_PUBLISHED_VIEW) return;
+      if (e) e.stopPropagation();
+      const span = document.getElementById('sheet-zine-title');
+      if (!span || span.dataset.editing === '1') return;
+      span.dataset.editing = '1';
+
+      const currentTitle = state.meta.title || '2026 PHOTO ZINE';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'vol-rename-input';
+      input.style.width = '180px';
+      input.value = currentTitle;
+      input.maxLength = 40;
+
+      span.style.display = 'none';
+      span.parentNode.insertBefore(input, span.nextSibling);
+      input.focus();
+      input.select();
+
+      let done = false;
+      const finish = (save) => {
+        if (done) return;
+        done = true;
+        if (save) {
+          const val = input.value.trim();
+          if (val) {
+            state.meta.title = val;
+            persistMetaToDB();
+          }
+        }
+        input.remove();
+        span.style.display = '';
+        delete span.dataset.editing;
+        span.textContent = state.meta.title || '2026 PHOTO ZINE';
+        updateChrome();
+      };
+
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+      });
+      input.addEventListener('blur', () => finish(true));
+    }
+
+    function updateChrome() {
+      const book = state.books[state.activeBook];
+      const total = book.spreads.length || 1;
+      const cur = (book.currentIndex % total) + 1;
+      const filmName = state.meta.bookNames.film || '胶片';
+      const digitalName = state.meta.bookNames.digital || '数码';
+
+      document.title = state.meta.title || '2026 PHOTO ZINE';
+      document.getElementById('spread-counter').textContent = `${String(cur).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+
+      const volFilm = document.getElementById('vol-film');
+      const volDigital = document.getElementById('vol-digital');
+      if (volFilm) {
+        volFilm.textContent = filmName;
+        volFilm.classList.toggle('active', state.activeBook === 'film');
+      }
+      if (volDigital) {
+        volDigital.textContent = digitalName;
+        volDigital.classList.toggle('active', state.activeBook === 'digital');
+      }
+
+      const soundBtn = document.getElementById('btn-sound');
+      if (soundBtn) {
+        soundBtn.textContent = state.soundEnabled ? '声' : '静';
+        soundBtn.classList.toggle('active', state.soundEnabled);
+      }
+
+      document.getElementById('drop-label').textContent = `松开以放入「${state.activeBook === 'film' ? filmName : digitalName}」或提取旧版 HTML 照片`;
+      btnUndo.disabled = book.undoStack.length === 0;
+      btnRedo.disabled = book.redoStack.length === 0;
+      updateBrushUI();
+    }
+
+    function stepSpread(delta) {
+      const book = state.books[state.activeBook];
+      if (!book.spreads.length) return;
+      book.currentIndex = (book.currentIndex + delta + book.spreads.length) % book.spreads.length;
+      ZineAudio.playFlip();
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(state.activeBook);
+    }
+
+    function randomizeCurrentSpreadLayout() {
+      if (IS_PUBLISHED_VIEW) return;
+      const book = state.books[state.activeBook];
+      if (!book.spreads.length) return;
+      const spread = book.spreads[book.currentIndex % book.spreads.length];
+      const photos = getSpreadPhotos(book, spread);
+      if (!photos.length) {
+        showToast('空白扉页适合手绘或撕开透出下页');
+        return;
+      }
+
+      const { template: nextTemplate, label } = generateRandomArtTemplate();
+      const beforeTemplate = spread.template;
+      const beforePhotoIds = (spread.photoIds || []).slice();
+
+      spread.template = nextTemplate;
+      spread.templateId = nextTemplate.id;
+      renderEditorialSpread(spread.baseCanvas, nextTemplate, photos);
+
+      pushUndoEntry([{
+        kind: 'layout',
+        layer: spread,
+        beforeTemplate,
+        afterTemplate: nextTemplate,
+        beforePhotoIds,
+        afterPhotoIds: beforePhotoIds
+      }]);
+
+      requestRender();
+      scheduleSaveBook(state.activeBook);
+      showToast(`构图 · ${label}`);
+    }
+
+    function toggleCurrentDiptych() {
+      if (IS_PUBLISHED_VIEW) return;
+      const book = state.books[state.activeBook];
+      if (!book.spreads.length || book.photos.length < 2) {
+        showToast('至少需要 2 张照片才可双图并置');
+        return;
+      }
+      const spread = book.spreads[book.currentIndex % book.spreads.length];
+      const curPhotos = getSpreadPhotos(book, spread);
+      if (!curPhotos.length) {
+        showToast('空白扉页无法双拼');
+        return;
+      }
+
+      const beforeTemplate = spread.template;
+      const beforePhotoIds = (spread.photoIds || []).slice();
+      let nextPhotoIds = beforePhotoIds.slice();
+      let nextTemplate;
+
+      if (curPhotos.length >= 2 && spread.templateId.startsWith('dip-')) {
+        const curIdx = DIPTYCH_TEMPLATES.findIndex(t => t.id === spread.templateId);
+        nextTemplate = DIPTYCH_TEMPLATES[(curIdx + 1) % DIPTYCH_TEMPLATES.length];
+      } else {
+        const p1 = curPhotos[0];
+        const p1Idx = book.photos.findIndex(p => p.id === p1.id);
+        const p2 = book.photos[(p1Idx + 1) % book.photos.length];
+        nextPhotoIds = [p1.id, p2.id];
+        nextTemplate = DIPTYCH_TEMPLATES[0];
+      }
+
+      spread.photoIds = nextPhotoIds;
+      spread.photoId = nextPhotoIds[0];
+      spread.template = nextTemplate;
+      spread.templateId = nextTemplate.id;
+      renderEditorialSpread(spread.baseCanvas, nextTemplate, getSpreadPhotos(book, spread));
+
+      pushUndoEntry([{
+        kind: 'layout',
+        layer: spread,
+        beforeTemplate,
+        afterTemplate: nextTemplate,
+        beforePhotoIds,
+        afterPhotoIds: nextPhotoIds
+      }]);
+
+      requestRender();
+      scheduleSaveBook(state.activeBook);
+      showToast('双图并置 · 再点切换版式');
+    }
+
+    function insertBlankPageAfterCurrent() {
+      if (IS_PUBLISHED_VIEW) return;
+      const bookKey = state.activeBook;
+      const book = state.books[bookKey];
+      const blankSpread = createSpread(ALL_TEMPLATES_MAP.blank, []);
+      const insertAt = book.spreads.length ? (book.currentIndex + 1) : 0;
+      book.spreads.splice(insertAt, 0, blankSpread);
+      book.currentIndex = insertAt;
+      book.undoStack = [];
+      book.redoStack = [];
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(bookKey);
+      renderContactSheet();
+      showToast('已插入纯白扉页');
+    }
+
+    /* ==========================================================================
+       11. 照片导入 & 旧版发布 HTML 提取干净照片（不保留旧涂鸦与撕纸）
+       ========================================================================== */
+    function dataUrlToImage(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function blobToImage(blob) {
+      return new Promise((resolve) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => resolve({ img, url });
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+        img.src = url;
+      });
+    }
+
+    function canvasToBlob(canvas, type = 'image/png', quality = 0.9) {
+      return new Promise((resolve) => canvas.toBlob(b => resolve(b), type, quality));
+    }
+
+    async function scaleImageFile(file) {
+      const loaded = await blobToImage(file);
+      if (!loaded) return null;
+      const { img, url } = loaded;
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      const maxSide = Math.max(iw, ih);
+
+      if (maxSide <= MAX_IMPORT_SIDE) {
+        return { img, width: iw, height: ih, blob: file };
+      }
+
+      const scale = MAX_IMPORT_SIDE / maxSide;
+      const nw = Math.round(iw * scale);
+      const nh = Math.round(ih * scale);
+      const c = document.createElement('canvas');
+      c.width = nw;
+      c.height = nh;
+      c.getContext('2d').drawImage(img, 0, 0, nw, nh);
+      URL.revokeObjectURL(url);
+      const blob = await canvasToBlob(c, 'image/jpeg', 0.9);
+      const reloaded = await blobToImage(blob);
+      return reloaded ? { img: reloaded.img, width: nw, height: nh, blob } : null;
+    }
+
+    async function importPublishedHTMLFile(file) {
+      try {
+        showToast('正在从旧版网页提取照片...');
+        const text = await file.text();
+        const marker = 'window.__ZINE_PUBLISHED_DATA__ = ';
+        const idx = text.indexOf(marker);
+        if (idx === -1) {
+          showToast('未在该 HTML 中检测到画册数据');
+          return;
+        }
+        const sub = text.slice(idx + marker.length);
+        const scriptCloseIdx = sub.indexOf('<' + '/script>');
+        if (scriptCloseIdx === -1) {
+          showToast('HTML 画册数据解析失败');
+          return;
+        }
+        const rawJson = sub.slice(0, scriptCloseIdx).trim().replace(/;\s*$/, '');
+        const parsed = JSON.parse(rawJson);
+
+        let restoredBooks = 0;
+        let totalPhotos = 0;
+        let firstRestoredKey = null;
+
+        // 仅提取干净照片与排版，自动清除旧涂鸦和撕纸
+        for (const k of ['film', 'digital']) {
+          const ok = await loadBookFromPublishedData(k, parsed, { keepEdits: false, skipDemo: true });
+          if (ok) {
+            if (!firstRestoredKey) firstRestoredKey = k;
+            restoredBooks++;
+            totalPhotos += state.books[k].photos.length;
+            scheduleSaveBook(k);
+          }
+        }
+
+        if (firstRestoredKey && state.books[state.activeBook].isDemo) {
+          state.activeBook = firstRestoredKey;
+        }
+        if (parsed.meta) persistMetaToDB();
+        updateChrome();
+        requestRender();
+        if (contactSheet.classList.contains('open')) renderContactSheet();
+        showToast(restoredBooks > 0
+          ? `已导入 ${totalPhotos} 张干净照片（未保留旧涂鸦与撕纸）`
+          : '未发现可提取的自定义照片');
+      } catch {
+        showToast('读取旧版 HTML 失败');
+      }
+    }
+
+    async function importFiles(fileList) {
+      if (IS_PUBLISHED_VIEW || !fileList || !fileList.length) return;
+      const files = Array.from(fileList);
+
+      // 检测是否拖入了旧版发布 HTML
+      const htmlFile = files.find(f => f.name.toLowerCase().endsWith('.html') || f.type === 'text/html');
+      if (htmlFile) {
+        await importPublishedHTMLFile(htmlFile);
+        return;
+      }
+
+      const imgFiles = files.filter(f => f.type.startsWith('image/'));
+      if (!imgFiles.length) return;
+
+      const bookKey = state.activeBook;
+      const book = state.books[bookKey];
+      showToast(`正在导入 ${imgFiles.length} 张照片...`);
+
+      const newPhotos = [];
+      for (const f of imgFiles) {
+        const res = await scaleImageFile(f);
+        if (res) {
+          newPhotos.push({ id: genId('ph'), img: res.img, width: res.width, height: res.height, blob: res.blob, persisted: false });
+        }
+      }
+      if (!newPhotos.length) return;
+
+      if (book.isDemo) {
+        book.isDemo = false;
+        book.photos = newPhotos;
+        buildSpreadsForBook(bookKey);
+      } else {
+        let prevId = book.spreads.length ? book.spreads[book.spreads.length - 1].templateId : null;
+        newPhotos.forEach((p, idx) => {
+          book.photos.push(p);
+          const tpl = pickOffsetTemplate(p, prevId, book.spreads.length + idx);
+          prevId = tpl.id;
+          book.spreads.push(createSpread(tpl, [p]));
+        });
+        book.currentIndex = book.spreads.length - newPhotos.length;
+      }
+
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(bookKey);
+      if (contactSheet.classList.contains('open')) renderContactSheet();
+      showToast(`已放入 ${newPhotos.length} 张照片`);
+    }
+
+    function handleFileInput(e) {
+      if (e.target.files && e.target.files.length) {
+        importFiles(e.target.files);
+        e.target.value = '';
+      }
+    }
+
+    // 窗口级拖拽导入
+    let dragCounter = 0;
+    window.addEventListener('dragenter', (e) => {
+      if (IS_PUBLISHED_VIEW || !e.dataTransfer || !e.dataTransfer.types.includes('Files')) return;
+      e.preventDefault();
+      dragCounter++;
+      dropOverlay.classList.add('active');
+    });
+    window.addEventListener('dragover', (e) => {
+      if (IS_PUBLISHED_VIEW || !e.dataTransfer || !e.dataTransfer.types.includes('Files')) return;
+      e.preventDefault();
+    });
+    window.addEventListener('dragleave', () => {
+      if (IS_PUBLISHED_VIEW) return;
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) dropOverlay.classList.remove('active');
+    });
+    window.addEventListener('drop', (e) => {
+      if (IS_PUBLISHED_VIEW || !e.dataTransfer || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      dragCounter = 0;
+      dropOverlay.classList.remove('active');
+      importFiles(e.dataTransfer.files);
+    });
+
+    /* ==========================================================================
+       12. 索引页（缩略图 / 拖拽调序 / 单张删除 / 双击清空确认）
+       ========================================================================== */
+    let clearConfirmArmed = false;
+    let clearConfirmTimer = null;
+
+    function openContactSheet() {
+      closeExportMenu();
+      contactSheet.classList.add('open');
+      customCursor.classList.remove('visible');
+      renderContactSheet();
+    }
+
+    function closeContactSheet() {
+      contactSheet.classList.remove('open');
+      clearConfirmArmed = false;
+      const btn = document.getElementById('btn-clear-book');
+      if (btn) btn.textContent = '清空重置';
+    }
+
+    function renderContactSheet() {
+      const bookKey = state.activeBook;
+      const book = state.books[bookKey];
+      document.getElementById('sheet-title').textContent = state.meta.bookNames[bookKey] || (bookKey === 'film' ? '胶片' : '数码');
+      document.getElementById('sheet-count').textContent = String(book.spreads.length).padStart(2, '0');
+      const zineTitleEl = document.getElementById('sheet-zine-title');
+      if (zineTitleEl && zineTitleEl.tagName === 'SPAN') {
+        zineTitleEl.textContent = state.meta.title || '2026 PHOTO ZINE';
+      }
+      document.getElementById('sheet-hint').textContent = IS_PUBLISHED_VIEW
+        ? '单击缩略图跳转'
+        : '拖拽或点按箭头调整顺序 · 单击跳转 · 双击卷名或标题可改名';
+
+      sheetGrid.innerHTML = '';
+      let dragSrcIdx = -1;
+
+      book.spreads.forEach((sp, idx) => {
+        const card = document.createElement('div');
+        card.className = 'sheet-card' + (idx === book.currentIndex ? ' current' : '');
+        card.draggable = !IS_PUBLISHED_VIEW;
+
+        const thumbWrap = document.createElement('div');
+        thumbWrap.className = 'sheet-thumb-wrap';
+        const thumb = document.createElement('canvas');
+        thumb.width = 320;
+        thumb.height = 200;
+        const tctx = thumb.getContext('2d');
+        tctx.fillStyle = PAPER_FRONT;
+        tctx.fillRect(0, 0, 320, 200);
+        tctx.drawImage(sp.baseCanvas, 0, 0, 320, 200);
+        if (sp.hasMarker) tctx.drawImage(sp.markerCanvas, 0, 0, 320, 200);
+        thumbWrap.appendChild(thumb);
+
+        const bar = document.createElement('div');
+        bar.className = 'sheet-card-bar';
+        const numSpan = document.createElement('span');
+        numSpan.textContent = String(idx + 1).padStart(2, '0') + (sp.templateId === 'blank' ? ' · 扉页' : '');
+        bar.appendChild(numSpan);
+
+        if (!IS_PUBLISHED_VIEW) {
+          const btns = document.createElement('div');
+          btns.className = 'sheet-card-btns';
+          if (idx > 0) {
+            const leftBtn = document.createElement('button');
+            leftBtn.className = 'sheet-mini-btn';
+            leftBtn.textContent = '←';
+            leftBtn.title = '前移';
+            leftBtn.onclick = (ev) => { ev.stopPropagation(); reorderSpreads(idx, idx - 1); };
+            btns.appendChild(leftBtn);
+          }
+          if (idx < book.spreads.length - 1) {
+            const rightBtn = document.createElement('button');
+            rightBtn.className = 'sheet-mini-btn';
+            rightBtn.textContent = '→';
+            rightBtn.title = '后移';
+            rightBtn.onclick = (ev) => { ev.stopPropagation(); reorderSpreads(idx, idx + 1); };
+            btns.appendChild(rightBtn);
+          }
+          if (book.spreads.length > 1) {
+            const delBtn = document.createElement('button');
+            delBtn.className = 'sheet-mini-btn';
+            delBtn.textContent = '×';
+            delBtn.title = '移除此页';
+            delBtn.onclick = (ev) => { ev.stopPropagation(); deleteSpreadAt(idx); };
+            btns.appendChild(delBtn);
+          }
+          bar.appendChild(btns);
+        }
+
+        card.appendChild(thumbWrap);
+        card.appendChild(bar);
+
+        card.onclick = () => {
+          book.currentIndex = idx;
+          ZineAudio.playFlip();
+          updateChrome();
+          requestRender();
+          closeContactSheet();
+        };
+
+        if (!IS_PUBLISHED_VIEW) {
+          card.addEventListener('dragstart', (ev) => {
+            dragSrcIdx = idx;
+            card.classList.add('dragging');
+            ev.dataTransfer.effectAllowed = 'move';
+          });
+          card.addEventListener('dragend', () => {
+            card.classList.remove('dragging');
+            sheetGrid.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+          });
+          card.addEventListener('dragover', (ev) => {
+            if (dragSrcIdx === -1 || dragSrcIdx === idx) return;
+            ev.preventDefault();
+            card.classList.add('drag-over');
+          });
+          card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+          card.addEventListener('drop', (ev) => {
+            ev.preventDefault();
+            card.classList.remove('drag-over');
+            if (dragSrcIdx !== -1 && dragSrcIdx !== idx) {
+              reorderSpreads(dragSrcIdx, idx);
+            }
+            dragSrcIdx = -1;
+          });
+        }
+
+        sheetGrid.appendChild(card);
+      });
+    }
+
+    function reorderSpreads(fromIdx, toIdx) {
+      const bookKey = state.activeBook;
+      const book = state.books[bookKey];
+      const activeSpread = book.spreads[book.currentIndex];
+      const [movedSpread] = book.spreads.splice(fromIdx, 1);
+      book.spreads.splice(toIdx, 0, movedSpread);
+      const newActive = book.spreads.indexOf(activeSpread);
+      if (newActive !== -1) book.currentIndex = newActive;
+
+      const photoMap = new Map(book.photos.map(p => [p.id, p]));
+      const ordered = [];
+      const seen = new Set();
+      for (const s of book.spreads) {
+        const ids = (s.photoIds && s.photoIds.length) ? s.photoIds : (s.photoId ? [s.photoId] : []);
+        for (const id of ids) {
+          if (photoMap.has(id) && !seen.has(id)) {
+            seen.add(id);
+            ordered.push(photoMap.get(id));
+          }
+        }
+      }
+      for (const p of book.photos) {
+        if (!seen.has(p.id)) ordered.push(p);
+      }
+      book.photos = ordered;
+
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(bookKey);
+      renderContactSheet();
+    }
+
+    function deleteSpreadAt(idx) {
+      const bookKey = state.activeBook;
+      const book = state.books[bookKey];
+      if (book.spreads.length <= 1) return;
+
+      const [removed] = book.spreads.splice(idx, 1);
+      const stillReferenced = new Set();
+      book.spreads.forEach(s => {
+        (s.photoIds || []).forEach(id => stillReferenced.add(id));
+        if (s.photoId) stillReferenced.add(s.photoId);
+      });
+      if (removed.photoId && !stillReferenced.has(removed.photoId)) {
+        book.photos = book.photos.filter(p => p.id !== removed.photoId);
+        deletePhotoFromDB(removed.photoId);
+      }
+      if (book.currentIndex >= book.spreads.length) {
+        book.currentIndex = book.spreads.length - 1;
+      }
+      book.undoStack = [];
+      book.redoStack = [];
+
+      updateChrome();
+      requestRender();
+      scheduleSaveBook(bookKey);
+      renderContactSheet();
+      showToast(`已移除第 ${String(idx + 1).padStart(2, '0')} 页`);
+    }
+
+    async function handleClearBookClick() {
+      if (IS_PUBLISHED_VIEW) return;
+      const btn = document.getElementById('btn-clear-book');
+      if (!clearConfirmArmed) {
+        clearConfirmArmed = true;
+        btn.textContent = '再点确认清空';
+        clearTimeout(clearConfirmTimer);
+        clearConfirmTimer = setTimeout(() => {
+          clearConfirmArmed = false;
+          btn.textContent = '清空重置';
+        }, 3000);
+        return;
+      }
+      clearConfirmArmed = false;
+      clearTimeout(clearConfirmTimer);
+      btn.textContent = '清空重置';
+
+      const bookKey = state.activeBook;
+      const book = state.books[bookKey];
+      book.isDemo = true;
+      book.photos = DEMO_SPECS[bookKey].map(s => renderProceduralPhoto(s));
+      buildSpreadsForBook(bookKey);
+      await clearBookFromDB(bookKey);
+      updateChrome();
+      requestRender();
+      renderContactSheet();
+      showToast('已重置为示例画册');
+    }
+
+    /* ==========================================================================
+       13. 导出功能（当前页 PNG / 纯原生整本 PDF / 瘦身版发布 HTML / 图片分离 ZIP）
+       ========================================================================== */
+    function toggleExportMenu(e) {
+      e.stopPropagation();
+      exportMenu.classList.toggle('open');
+      if (exportMenu.classList.contains('open')) customCursor.classList.remove('visible');
+    }
+
+    function closeExportMenu() {
+      exportMenu.classList.remove('open');
+    }
+
+    window.addEventListener('click', (e) => {
+      if (!e.target.closest('.export-wrap')) closeExportMenu();
+    });
+
+    function exportSpreadPNG() {
+      closeExportMenu();
+      const book = state.books[state.activeBook];
+      const out = document.createElement('canvas');
+      out.width = W;
+      out.height = H;
+      compositeSpreadStack(out.getContext('2d'), book, false);
+      const link = document.createElement('a');
+      link.download = `zine_${state.activeBook}_${String(book.currentIndex + 1).padStart(2, '0')}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+      showToast('已导出当前页 PNG');
+    }
+
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = dataUrl.split(',')[1];
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    // 零依赖纯原生 PDF 生成器（每页嵌入高清 JPEG）
+    async function exportBookPDF() {
+      closeExportMenu();
+      const book = state.books[state.activeBook];
+      if (!book.spreads.length) return;
+      showToast('正在生成整本 PDF...');
+      await new Promise(r => setTimeout(r, 40));
+
+      const savedIndex = book.currentIndex;
+      const tmp = document.createElement('canvas');
+      tmp.width = W;
+      tmp.height = H;
+      const tctx = tmp.getContext('2d');
+
+      const pagesJpeg = [];
+      for (let i = 0; i < book.spreads.length; i++) {
+        book.currentIndex = i;
+        compositeSpreadStack(tctx, book, false);
+        pagesJpeg.push(dataUrlToUint8Array(tmp.toDataURL('image/jpeg', 0.88)));
+      }
+      book.currentIndex = savedIndex;
+      requestRender();
+
+      const enc = new TextEncoder();
+      const chunks = [];
+      const offsets = [0];
+      let byteLen = 0;
+      const pushStr = (s) => { const b = enc.encode(s); chunks.push(b); byteLen += b.length; };
+      const pushBytes = (b) => { chunks.push(b); byteLen += b.length; };
+
+      pushStr('%PDF-1.4\n');
+      const totalPages = pagesJpeg.length;
+      const pw = 842; // 16:10 横版点尺寸
+      const ph = 526;
+
+      // 1: Catalog, 2: Pages
+      offsets.push(byteLen);
+      pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+      const kids = [];
+      for (let i = 0; i < totalPages; i++) kids.push(`${3 + i * 3} 0 R`);
+      offsets.push(byteLen);
+      pushStr(`2 0 obj\n<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${totalPages} >>\nendobj\n`);
+
+      for (let i = 0; i < totalPages; i++) {
+        const pageObj = 3 + i * 3;
+        const imgObj = pageObj + 1;
+        const contentObj = pageObj + 2;
+        const jpg = pagesJpeg[i];
+
+        offsets.push(byteLen);
+        pushStr(`${pageObj} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${imgObj} 0 R >> >> /Contents ${contentObj} 0 R >>\nendobj\n`);
+
+        offsets.push(byteLen);
+        pushStr(`${imgObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);
+        pushBytes(jpg);
+        pushStr('\nendstream\nendobj\n');
+
+        const contentStream = `q\n${pw} 0 0 ${ph} 0 0 cm\n/Im0 Do\nQ\n`;
+        offsets.push(byteLen);
+        pushStr(`${contentObj} 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+      }
+
+      const xrefPos = byteLen;
+      pushStr(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+      for (let i = 1; i < offsets.length; i++) {
+        pushStr(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+      }
+      pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+
+      const pdfBlob = new Blob(chunks, { type: 'application/pdf' });
+      const url = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.download = `${(state.meta.title || '2026-photo-zine').replace(/\s+/g, '-')}-${state.activeBook}.pdf`;
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('已导出整本 PDF');
+    }
+
+    function isUntouchedDemoBook(book) {
+      if (!book.isDemo) return false;
+      return book.spreads.every(sp => !sp.hasTear && !sp.hasMarker && (!sp.slits || !sp.slits.length) && !sp.templateId.startsWith('rnd:') && !sp.templateId.startsWith('dip-'));
+    }
+
+    function encodeCanvasAlphaOptimized(canvas, quality = 0.80) {
+      const webp = canvas.toDataURL('image/webp', quality);
+      if (webp.startsWith('data:image/webp')) return webp;
+      return canvas.toDataURL('image/png');
+    }
+
+    async function photoToPublishedDataURL(photo, maxSide = 960, quality = 0.72) {
+      const iw = photo.width || photo.img.naturalWidth || photo.img.width;
+      const ih = photo.height || photo.img.naturalHeight || photo.img.height;
+      const scale = Math.min(1, maxSide / Math.max(iw, ih));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(iw * scale));
+      c.height = Math.max(1, Math.round(ih * scale));
+      c.getContext('2d').drawImage(photo.img, 0, 0, c.width, c.height);
+      const webp = c.toDataURL('image/webp', quality);
+      if (webp.startsWith('data:image/webp')) return webp;
+      return c.toDataURL('image/jpeg', quality);
+    }
+
+    function buildPublishedHTMLDocument(payload) {
+      const clone = document.documentElement.cloneNode(true);
+      const titleEl = clone.querySelector('title');
+      if (titleEl && payload.meta && payload.meta.title) {
+        titleEl.textContent = payload.meta.title;
+      }
+      clone.querySelector('#export-menu')?.classList.remove('open');
+      clone.querySelector('#contact-sheet')?.classList.remove('open');
+      clone.querySelector('#drop-overlay')?.classList.remove('active');
+      const toastNode = clone.querySelector('#toast');
+      if (toastNode) { toastNode.classList.remove('show'); toastNode.textContent = ''; }
+      const cursorNode = clone.querySelector('#custom-cursor');
+      if (cursorNode) { cursorNode.classList.remove('visible'); cursorNode.removeAttribute('style'); }
+      const hintNode = clone.querySelector('#onboarding-hint');
+      if (hintNode) hintNode.classList.remove('hidden');
+      const gridNode = clone.querySelector('#sheet-grid');
+      if (gridNode) gridNode.innerHTML = '';
+      clone.querySelector('body')?.classList.remove('published-mode');
+      clone.querySelector('#zine-published-data')?.remove();
+
+      const dataScript = document.createElement('script');
+      dataScript.id = 'zine-published-data';
+      const safeJson = JSON.stringify(payload).replace(/</g, '\\u003c');
+      dataScript.textContent = `window.__ZINE_PUBLISHED_DATA__ = ${safeJson};`;
+      clone.querySelector('head').appendChild(dataScript);
+
+      return '<!DOCTYPE html>\n' + clone.outerHTML;
+    }
+
+    async function exportPublishedHTML() {
+      closeExportMenu();
+      showToast('正在压缩打包瘦身版 HTML...');
+      await new Promise(r => setTimeout(r, 40));
+
+      const totalPhotos =
+        (isUntouchedDemoBook(state.books.film) ? 0 : state.books.film.photos.length) +
+        (isUntouchedDemoBook(state.books.digital) ? 0 : state.books.digital.photos.length);
+
+      let targetMaxSide = 1020;
+      let targetQuality = 0.74;
+      if (totalPhotos > 36) { targetMaxSide = 800; targetQuality = 0.66; }
+      else if (totalPhotos > 18) { targetMaxSide = 900; targetQuality = 0.70; }
+
+      const payload = {
+        version: 2,
+        publishedAt: new Date().toISOString(),
+        meta: {
+          title: state.meta.title || '2026 PHOTO ZINE',
+          bookNames: { ...state.meta.bookNames }
+        },
+        books: {}
+      };
+
+      for (const bookKey of ['film', 'digital']) {
+        const book = state.books[bookKey];
+        if (isUntouchedDemoBook(book)) {
+          payload.books[bookKey] = { isDemo: true, omittedDemo: true };
+          continue;
+        }
+        const photos = [];
+        for (const p of book.photos) {
+          const dataUrl = await photoToPublishedDataURL(p, targetMaxSide, targetQuality);
+          photos.push({ id: p.id, width: p.width, height: p.height, dataUrl });
+        }
+        const spreads = book.spreads.map(sp => ({
+          id: sp.id,
+          photoId: sp.photoId,
+          photoIds: (sp.photoIds || []).slice(),
+          templateId: sp.templateId,
+          hasTear: sp.hasTear,
+          hasMarker: sp.hasMarker,
+          slits: cloneSlits(sp.slits),
+          markerDataUrl: sp.hasMarker ? encodeCanvasAlphaOptimized(sp.markerCanvas, 0.80) : null,
+          maskDataUrl: sp.hasTear ? sp.maskCanvas.toDataURL('image/png') : null
+        }));
+        payload.books[bookKey] = { isDemo: book.isDemo, currentIndex: 0, photos, spreads };
+      }
+
+      const htmlString = buildPublishedHTMLDocument(payload);
+      const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+      const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = 'index.html';
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast(`已生成瘦身版 index.html（${sizeMB} MB）`);
+    }
+
+    // 零依赖纯原生 ZIP（STORE 模式）打包器：免 Base64 膨胀
+    const CRC32_TABLE = (() => {
+      const tbl = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        tbl[i] = c >>> 0;
+      }
+      return tbl;
+    })();
+
+    function crc32Bytes(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function buildStoreZipBlob(files) {
+      const enc = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const f of files) {
+        const nameBytes = enc.encode(f.name);
+        const data = f.bytes;
+        const crc = crc32Bytes(data);
+
+        const localHdr = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(localHdr.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        localHdr.set(nameBytes, 30);
+        localParts.push(localHdr, data);
+
+        const centHdr = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(centHdr.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint32(42, offset, true);
+        centHdr.set(nameBytes, 46);
+        centralParts.push(centHdr);
+
+        offset += localHdr.length + data.length;
+      }
+
+      const centralStart = offset;
+      let centralSize = 0;
+      for (const c of centralParts) centralSize += c.length;
+
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, centralStart, true);
+
+      return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+    }
+
+    async function exportSeparatedZIP() {
+      closeExportMenu();
+      showToast('正在打包图片分离 ZIP...');
+      await new Promise(r => setTimeout(r, 40));
+
+      const enc = new TextEncoder();
+      const zipFiles = [];
+      const payload = {
+        version: 2,
+        publishedAt: new Date().toISOString(),
+        meta: {
+          title: state.meta.title || '2026 PHOTO ZINE',
+          bookNames: { ...state.meta.bookNames }
+        },
+        books: {}
+      };
+
+      for (const bookKey of ['film', 'digital']) {
+        const book = state.books[bookKey];
+        if (isUntouchedDemoBook(book)) {
+          payload.books[bookKey] = { isDemo: true, omittedDemo: true };
+          continue;
+        }
+        const photos = [];
+        for (let i = 0; i < book.photos.length; i++) {
+          const p = book.photos[i];
+          const dataUrl = await photoToPublishedDataURL(p, 1180, 0.78);
+          const ext = dataUrl.startsWith('data:image/webp') ? 'webp' : 'jpg';
+          const relPath = `assets/${bookKey}_p${String(i + 1).padStart(2, '0')}.${ext}`;
+          zipFiles.push({ name: relPath, bytes: dataUrlToUint8Array(dataUrl) });
+          photos.push({ id: p.id, width: p.width, height: p.height, src: `./${relPath}` });
+        }
+
+        const spreads = [];
+        for (let i = 0; i < book.spreads.length; i++) {
+          const sp = book.spreads[i];
+          let markerSrc = null;
+          let maskSrc = null;
+          if (sp.hasMarker) {
+            const mUrl = encodeCanvasAlphaOptimized(sp.markerCanvas, 0.82);
+            const mExt = mUrl.startsWith('data:image/webp') ? 'webp' : 'png';
+            const mPath = `assets/${bookKey}_m${String(i + 1).padStart(2, '0')}.${mExt}`;
+            zipFiles.push({ name: mPath, bytes: dataUrlToUint8Array(mUrl) });
+            markerSrc = `./${mPath}`;
+          }
+          if (sp.hasTear) {
+            const kUrl = sp.maskCanvas.toDataURL('image/png');
+            const kPath = `assets/${bookKey}_k${String(i + 1).padStart(2, '0')}.png`;
+            zipFiles.push({ name: kPath, bytes: dataUrlToUint8Array(kUrl) });
+            maskSrc = `./${kPath}`;
+          }
+          spreads.push({
+            id: sp.id,
+            photoId: sp.photoId,
+            photoIds: (sp.photoIds || []).slice(),
+            templateId: sp.templateId,
+            hasTear: sp.hasTear,
+            hasMarker: sp.hasMarker,
+            slits: cloneSlits(sp.slits),
+            markerSrc,
+            maskSrc
+          });
+        }
+
+        payload.books[bookKey] = { isDemo: book.isDemo, currentIndex: 0, photos, spreads };
+      }
+
+      const htmlString = buildPublishedHTMLDocument(payload);
+      zipFiles.unshift({ name: 'index.html', bytes: enc.encode(htmlString) });
+
+      const zipBlob = buildStoreZipBlob(zipFiles);
+      const sizeMB = (zipBlob.size / (1024 * 1024)).toFixed(2);
+      const url = URL.createObjectURL(zipBlob);
+      const link = document.createElement('a');
+      link.download = 'photo-zine-site.zip';
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast(`已导出分离版 ZIP（${sizeMB} MB，解压后直接部署）`);
+    }
+
+    /* ==========================================================================
+       14. IndexedDB 自动存档与发布数据还原
+       ========================================================================== */
+    let dbPromise = null;
+    function openZineDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve) => {
+        try {
+          const req = indexedDB.open('PhotoZine2026DB', 1);
+          req.onupgradeneeded = (ev) => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('books')) db.createObjectStore('books', { keyPath: 'bookKey' });
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+      return dbPromise;
+    }
+
+    async function persistPhotoToDB(bookKey, photo) {
+      const db = await openZineDB();
+      if (!db) return;
+      let blob = photo.blob;
+      if (!blob && photo.img) {
+        const c = document.createElement('canvas');
+        c.width = photo.width;
+        c.height = photo.height;
+        c.getContext('2d').drawImage(photo.img, 0, 0);
+        blob = await canvasToBlob(c, 'image/jpeg', 0.9);
+        photo.blob = blob;
+      }
+      if (!blob) return;
+      try {
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put({ id: photo.id, bookKey, width: photo.width, height: photo.height, blob });
+      } catch {}
+    }
+
+    async function deletePhotoFromDB(photoId) {
+      const db = await openZineDB();
+      if (!db) return;
+      try {
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').delete(photoId);
+      } catch {}
+    }
+
+    async function clearBookFromDB(bookKey) {
+      const db = await openZineDB();
+      if (!db) return;
+      try {
+        const tx = db.transaction(['books', 'photos'], 'readwrite');
+        tx.objectStore('books').delete(bookKey);
+        const pStore = tx.objectStore('photos');
+        const req = pStore.getAll();
+        req.onsuccess = () => {
+          for (const rec of (req.result || [])) {
+            if (rec.bookKey === bookKey) pStore.delete(rec.id);
+          }
+        };
+      } catch {}
+    }
+
+    async function persistMetaToDB() {
+      if (IS_PUBLISHED_VIEW) return;
+      const db = await openZineDB();
+      if (!db) return;
+      try {
+        const tx = db.transaction('books', 'readwrite');
+        tx.objectStore('books').put({
+          bookKey: '__meta__',
+          meta: { title: state.meta.title, bookNames: { ...state.meta.bookNames } }
+        });
+      } catch {}
+    }
+
+    async function loadMetaFromDB() {
+      const db = await openZineDB();
+      if (!db) return;
+      try {
+        const rec = await new Promise((resolve) => {
+          const tx = db.transaction('books', 'readonly');
+          const req = tx.objectStore('books').get('__meta__');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        if (rec && rec.meta) {
+          if (rec.meta.title) state.meta.title = rec.meta.title;
+          if (rec.meta.bookNames) {
+            state.meta.bookNames.film = rec.meta.bookNames.film || '胶片';
+            state.meta.bookNames.digital = rec.meta.bookNames.digital || '数码';
+          }
+        }
+      } catch {}
+    }
+
+    const saveTimers = {};
+    function scheduleSaveBook(bookKey) {
+      if (IS_PUBLISHED_VIEW) return;
+      clearTimeout(saveTimers[bookKey]);
+      saveTimers[bookKey] = setTimeout(() => {
+        delete saveTimers[bookKey];
+        persistBookToDB(bookKey);
+      }, 450);
+    }
+
+    function flushPendingSaves() {
+      if (IS_PUBLISHED_VIEW) return;
+      for (const k of Object.keys(saveTimers)) {
+        clearTimeout(saveTimers[k]);
+        delete saveTimers[k];
+        persistBookToDB(k);
+      }
+    }
+
+    window.addEventListener('beforeunload', flushPendingSaves);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushPendingSaves();
+    });
+
+    async function persistBookToDB(bookKey) {
+      const db = await openZineDB();
+      if (!db) return;
+      const book = state.books[bookKey];
+      try {
+        for (const p of book.photos) {
+          if (!p.persisted) {
+            await persistPhotoToDB(bookKey, p);
+            p.persisted = true;
+          }
+        }
+        const serializedSpreads = [];
+        for (const sp of book.spreads) {
+          const markerBlob = sp.hasMarker ? await canvasToBlob(sp.markerCanvas, 'image/png') : null;
+          const maskBlob = sp.hasTear ? await canvasToBlob(sp.maskCanvas, 'image/png') : null;
+          serializedSpreads.push({
+            id: sp.id,
+            photoId: sp.photoId,
+            photoIds: (sp.photoIds || []).slice(),
+            templateId: sp.templateId,
+            hasTear: sp.hasTear,
+            hasMarker: sp.hasMarker,
+            slits: cloneSlits(sp.slits),
+            markerBlob,
+            maskBlob
+          });
+        }
+        const tx = db.transaction('books', 'readwrite');
+        tx.objectStore('books').put({
+          bookKey,
+          isDemo: book.isDemo,
+          currentIndex: book.currentIndex,
+          spreads: serializedSpreads
+        });
+      } catch {}
+    }
+
+    async function loadBookFromPublishedData(bookKey, sourceData = PUBLISHED_DATA, options = {}) {
+      const keepEdits = options.keepEdits !== false;
+      const skipDemo = !!options.skipDemo;
+      if (!sourceData || !sourceData.books || !sourceData.books[bookKey]) return false;
+      if (sourceData.meta) {
+        if (sourceData.meta.title) state.meta.title = sourceData.meta.title;
+        if (sourceData.meta.bookNames) {
+          state.meta.bookNames.film = sourceData.meta.bookNames.film || '胶片';
+          state.meta.bookNames.digital = sourceData.meta.bookNames.digital || '数码';
+        }
+      }
+      const bookRec = sourceData.books[bookKey];
+      if (bookRec.omittedDemo || !bookRec.spreads || !bookRec.spreads.length) return false;
+      if (skipDemo && bookRec.isDemo) return false;
+
+      const photoMap = new Map();
+      const photos = [];
+      for (const pRec of (bookRec.photos || [])) {
+        const srcUrl = pRec.dataUrl || pRec.src;
+        if (!srcUrl) continue;
+        const img = await dataUrlToImage(srcUrl);
+        if (img) {
+          const pObj = {
+            id: pRec.id,
+            img,
+            width: pRec.width || img.naturalWidth,
+            height: pRec.height || img.naturalHeight,
+            blob: null,
+            persisted: IS_PUBLISHED_VIEW
+          };
+          photoMap.set(pRec.id, pObj);
+          photos.push(pObj);
+        }
+      }
+
+      const spreads = [];
+      for (const spRec of bookRec.spreads) {
+        const ids = (Array.isArray(spRec.photoIds) && spRec.photoIds.length)
+          ? spRec.photoIds
+          : (spRec.photoId ? [spRec.photoId] : []);
+        const spPhotos = ids.map(id => photoMap.get(id)).filter(Boolean);
+        const isBlank = spRec.templateId === 'blank' || (!spRec.photoId && (!spRec.photoIds || !spRec.photoIds.length));
+        if (!isBlank && !spPhotos.length) continue;
+
+        const template = isBlank ? ALL_TEMPLATES_MAP.blank : resolveTemplate(spRec.templateId, spPhotos[0], spreads.length);
+        const sp = createSpread(template, spPhotos, spRec.id);
+
+        if (keepEdits) {
+          sp.slits = Array.isArray(spRec.slits) ? cloneSlits(spRec.slits) : [];
+          sp.hasTear = !!spRec.hasTear;
+          sp.hasMarker = !!spRec.hasMarker;
+
+          const markerUrl = spRec.markerDataUrl || spRec.markerSrc;
+          if (markerUrl) {
+            const mImg = await dataUrlToImage(markerUrl);
+            if (mImg) sp.markerCanvas.getContext('2d').drawImage(mImg, 0, 0);
+          }
+          const maskUrl = spRec.maskDataUrl || spRec.maskSrc;
+          if (maskUrl && sp.hasTear) {
+            const kImg = await dataUrlToImage(maskUrl);
+            if (kImg) {
+              const mctx = sp.maskCanvas.getContext('2d', { willReadFrequently: true });
+              mctx.clearRect(0, 0, W, H);
+              mctx.drawImage(kImg, 0, 0);
+              refreshMaskCache(sp);
+              rebuildPulpFromMask(sp);
+            }
+          }
+        }
+
+        sp.publishedSnapshot = {
+          maskCanvas: sp.hasTear ? cloneCanvas(sp.maskCanvas) : null,
+          markerCanvas: sp.hasMarker ? cloneCanvas(sp.markerCanvas) : null,
+          slits: cloneSlits(sp.slits),
+          hasTear: sp.hasTear,
+          hasMarker: sp.hasMarker
+        };
+        spreads.push(sp);
+      }
+
+      if (!spreads.length) return false;
+      const book = state.books[bookKey];
+      book.isDemo = !!bookRec.isDemo;
+      book.photos = photos;
+      book.spreads = spreads;
+      book.currentIndex = 0;
+      book.undoStack = [];
+      book.redoStack = [];
+      return true;
+    }
+
+    async function loadBookFromDB(bookKey) {
+      const db = await openZineDB();
+      if (!db) return false;
+      try {
+        const bookRec = await new Promise((resolve) => {
+          const tx = db.transaction('books', 'readonly');
+          const req = tx.objectStore('books').get(bookKey);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        if (!bookRec || !bookRec.spreads || !bookRec.spreads.length) return false;
+
+        const allPhotos = await new Promise((resolve) => {
+          const tx = db.transaction('photos', 'readonly');
+          const req = tx.objectStore('photos').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+
+        const photoMap = new Map();
+        const photos = [];
+        for (const pRec of allPhotos) {
+          if (pRec.bookKey !== bookKey || !pRec.blob) continue;
+          const loaded = await blobToImage(pRec.blob);
+          if (loaded) {
+            const pObj = {
+              id: pRec.id,
+              img: loaded.img,
+              width: pRec.width || loaded.img.naturalWidth,
+              height: pRec.height || loaded.img.naturalHeight,
+              blob: pRec.blob,
+              persisted: true
+            };
+            photoMap.set(pRec.id, pObj);
+            photos.push(pObj);
+          }
+        }
+
+        const spreads = [];
+        for (const spRec of bookRec.spreads) {
+          const ids = (Array.isArray(spRec.photoIds) && spRec.photoIds.length)
+            ? spRec.photoIds
+            : (spRec.photoId ? [spRec.photoId] : []);
+          const spPhotos = ids.map(id => photoMap.get(id)).filter(Boolean);
+          const isBlank = spRec.templateId === 'blank' || (!spRec.photoId && (!spRec.photoIds || !spRec.photoIds.length));
+          if (!isBlank && !spPhotos.length) continue;
+
+          const template = isBlank ? ALL_TEMPLATES_MAP.blank : resolveTemplate(spRec.templateId, spPhotos[0], spreads.length);
+          const sp = createSpread(template, spPhotos, spRec.id);
+          sp.slits = Array.isArray(spRec.slits) ? cloneSlits(spRec.slits) : [];
+          sp.hasTear = !!spRec.hasTear;
+          sp.hasMarker = !!spRec.hasMarker;
+
+          if (spRec.markerBlob) {
+            const loadedMarker = await blobToImage(spRec.markerBlob);
+            if (loadedMarker) {
+              sp.markerCanvas.getContext('2d').drawImage(loadedMarker.img, 0, 0);
+              URL.revokeObjectURL(loadedMarker.url);
+            }
+          }
+          if (spRec.maskBlob && sp.hasTear) {
+            const loadedMask = await blobToImage(spRec.maskBlob);
+            if (loadedMask) {
+              const mctx = sp.maskCanvas.getContext('2d', { willReadFrequently: true });
+              mctx.clearRect(0, 0, W, H);
+              mctx.drawImage(loadedMask.img, 0, 0);
+              URL.revokeObjectURL(loadedMask.url);
+              refreshMaskCache(sp);
+              rebuildPulpFromMask(sp);
+            }
+          }
+          spreads.push(sp);
+        }
+
+        if (!spreads.length) return false;
+        const book = state.books[bookKey];
+        book.isDemo = !!bookRec.isDemo;
+        book.photos = photos;
+        book.spreads = spreads;
+        book.currentIndex = Math.max(0, Math.min(bookRec.currentIndex || 0, spreads.length - 1));
+        book.undoStack = [];
+        book.redoStack = [];
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    /* ==========================================================================
+       15. 键盘快捷键与初始化启动
+       ========================================================================== */
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'Escape') {
+        closeExportMenu();
+        if (contactSheet.classList.contains('open')) closeContactSheet();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redoLastAction();
+        else undoLastAction();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redoLastAction();
+        return;
+      }
+      if (contactSheet.classList.contains('open')) return;
+
+      if (e.key === 'ArrowRight') stepSpread(1);
+      if (e.key === 'ArrowLeft') stepSpread(-1);
+    });
+
+    async function init() {
+      let filmLoaded = false;
+      let digitalLoaded = false;
+
+      if (IS_PUBLISHED_VIEW) {
+        [filmLoaded, digitalLoaded] = await Promise.all([
+          loadBookFromPublishedData('film'),
+          loadBookFromPublishedData('digital')
+        ]);
+      } else {
+        await loadMetaFromDB();
+        [filmLoaded, digitalLoaded] = await Promise.all([
+          loadBookFromDB('film'),
+          loadBookFromDB('digital')
+        ]);
+        if (!filmLoaded && PUBLISHED_DATA) filmLoaded = await loadBookFromPublishedData('film');
+        if (!digitalLoaded && PUBLISHED_DATA) digitalLoaded = await loadBookFromPublishedData('digital');
+      }
+
+      if (!filmLoaded) {
+        state.books.film.photos = DEMO_SPECS.film.map(s => renderProceduralPhoto(s));
+        buildSpreadsForBook('film');
+      }
+
+      if (!digitalLoaded) {
+        state.books.digital.photos = DEMO_SPECS.digital.map(s => renderProceduralPhoto(s));
+        buildSpreadsForBook('digital');
+      }
+
+      initOnboardingHint();
+      updateChrome();
+      requestRender();
+      requestAnimationFrame(renderFrame);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
